@@ -1,0 +1,19 @@
+# Laufzeit-/State-Daten — gehören nicht ins Image
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# Alt-/Backup-Dateien
+*.bak
+*.zip
+
+# Python-Caches
+__pycache__/
+*.pyc
+
+# VCS / Editor
+.git/
+.gitignore
+.vscode/
+.idea/

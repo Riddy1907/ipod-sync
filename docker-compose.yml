@@ -1,0 +1,31 @@
+services:
+  ipod-sync:
+    build: .
+    container_name: ipod-sync
+    network_mode: bridge
+    restart: unless-stopped
+    ports:
+      - "8765:8000"
+    volumes:
+      - /volume2/docker/ipod-sync/static:/app/static
+      - /volume2/docker/ipod-sync/main.py:/app/main.py
+      - /volume2/docker/ipod-sync/itdb_writer.py:/app/itdb_writer.py
+      # Schreibzugriff nötig, damit editierte Tags/Cover in die Originaldateien zurückgeschrieben werden können (Phase 2).
+      - /volume1/MeineMusik:/music
+      - /volume2/docker/ipod-sync/data:/app/data
+      - /dev:/dev
+#    devices:
+#      - /dev/sde:/dev/sde
+#      - /dev/sde1:/dev/sde1
+#      - /dev/sde2:/dev/sde2
+    privileged: true
+    init: true
+    environment:
+      - MUSIC_PATH=/music
+      - IPOD_DEVICE=/dev/ipod
+      - IPOD_MOUNT=/mnt/ipod
+      # AcoustID Application-API-Key für den Fingerprint-Abgleich (Phase 3)
+      - ACOUSTID_API_KEY=${ACOUSTID_API_KEY}
+      # Modell wird normalerweise automatisch vom Gerät gelesen (ipod-read-sysinfo-extended).
+      # Nur als Fallback, falls das fehlschlägt — Standard: MA446 (iPod Video 5.5G).
+      # - IPOD_MODEL=MA446

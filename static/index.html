@@ -1,0 +1,2035 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<title>KINAS iPod Sync</title>
+<style>
+/* ── RESET & VARS ── */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #e8e8e8;
+  --toolbar-bg: linear-gradient(to bottom, #f5f5f5, #d8d8d8);
+  --toolbar-border: #aaa;
+  --list-bg: #fff;
+  --list-alt: #eef3fb;
+  --list-selected: #3875d7;
+  --list-selected-text: #fff;
+  --text: #1a1a1a;
+  --border: #bbb;
+  --sidebar-bg: linear-gradient(to right, #d0d0d0, #c8c8c8);
+  --sidebar-selected: linear-gradient(to bottom, #4a90e2, #2c68c4);
+  --btn-bg: linear-gradient(to bottom, #f0f0f0, #d8d8d8);
+  --btn-border: #999;
+  --btn-active: linear-gradient(to bottom, #c8c8c8, #b8b8b8);
+  --bar-bg: linear-gradient(to bottom, #e0e0e0, #d0d0d0);
+  --green: #4caf50;
+  --red: #e53935;
+  --col-dur: 55px;
+  --col-check: 18px;
+  --col-title: 240px;
+  --col-artist: 150px;
+  --col-album: 150px;
+}
+
+/* ── BASE ── */
+body { font-family: 'Lucida Grande', Geneva, Tahoma, sans-serif; font-size: 11px; background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; user-select: none; }
+
+/* ── TOOLBAR ── */
+#toolbar { background: var(--toolbar-bg); border-bottom: 1px solid var(--toolbar-border); padding: 6px 12px; display: flex; align-items: center; gap: 12px; min-height: 52px; box-shadow: 0 1px 3px rgba(0,0,0,0.15); flex-shrink: 0; }
+.tb-btn { width: 28px; height: 28px; border-radius: 50%; border: 1px solid #999; background: var(--btn-bg); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 10px; box-shadow: 0 1px 2px rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.7); }
+.tb-btn:active { background: var(--btn-active); }
+#now-playing { flex: 1; background: linear-gradient(to bottom, #d0d0d0, #c0c0c0); border: 1px solid #999; border-radius: 6px; padding: 4px 10px; text-align: center; box-shadow: inset 0 1px 3px rgba(0,0,0,0.2); min-width: 200px; }
+#now-playing .np-title { font-size: 11px; font-weight: bold; color: #222; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#now-playing .np-sub { font-size: 10px; color: #555; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#now-playing.ticker { background: linear-gradient(to bottom, #1a2540, #0a0f1a); border-color: #2a3a5a; }
+#now-playing.ticker .np-title { color: #8fb8ff; font-family: 'Courier New', monospace; }
+#now-playing.ticker .np-sub { color: #5a7aaa; font-family: 'Courier New', monospace; }
+
+/* ── SEARCH BAR ── */
+#search-wrap { padding: 4px 8px; background: linear-gradient(to bottom, #e0e0e0, #d8d8d8); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+#search-input { flex: 1; padding: 3px 8px; border: 1px solid #999; border-radius: 10px; font-family: inherit; font-size: 11px; background: #fff; box-shadow: inset 0 1px 2px rgba(0,0,0,0.1); outline: none; }
+#search-input:focus { border-color: #3875d7; box-shadow: inset 0 1px 2px rgba(0,0,0,0.1), 0 0 0 2px rgba(56,117,215,0.2); }
+
+/* ── LAYOUT ── */
+#main { display: flex; flex: 1; overflow: hidden; }
+
+/* ── SIDEBAR ── */
+#sidebar { width: 165px; min-width: 165px; background: var(--sidebar-bg); border-right: 1px solid var(--border); overflow-y: auto; padding: 8px 0; flex-shrink: 0; }
+.sidebar-header { font-size: 10px; font-weight: bold; color: #666; text-transform: uppercase; letter-spacing: 0.5px; padding: 6px 10px 2px; }
+.sidebar-item { padding: 3px 6px 3px 16px; cursor: pointer; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 5px; border-radius: 3px; margin: 1px 4px; }
+.sidebar-item:hover { background: rgba(0,0,0,0.06); }
+.sidebar-item.active { background: var(--sidebar-selected); color: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.3); }
+.sidebar-item .icon { font-size: 13px; width: 16px; text-align: center; flex-shrink: 0; }
+.sidebar-item .sb-label { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.sb-badge { font-size: 9px; background: #3875d7; color: #fff; border-radius: 8px; padding: 0 5px; line-height: 14px; flex-shrink: 0; }
+.sidebar-item.active .sb-badge { background: rgba(255,255,255,0.3); }
+.sb-badge.new { background: #e53935; }
+.sb-count { font-size: 9px; color: #888; flex-shrink: 0; }
+.sidebar-item.active .sb-count { color: rgba(255,255,255,0.7); }
+.sb-eject { width: 18px; height: 18px; border-radius: 3px; border: none; background: transparent; cursor: pointer; font-size: 11px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; opacity: 0.6; padding: 0; }
+.sb-eject:hover { background: rgba(0,0,0,0.1); opacity: 1; }
+.sidebar-item.active .sb-eject { opacity: 0.8; }
+.sidebar-item.active .sb-eject:hover { background: rgba(255,255,255,0.2); opacity: 1; }
+.sb-sync { width: 18px; height: 18px; border-radius: 3px; border: none; background: transparent; cursor: pointer; font-size: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; opacity: 0.6; padding: 0; }
+.sb-sync:hover { background: rgba(0,0,0,0.1); opacity: 1; }
+.sidebar-item.active .sb-sync { opacity: 0.8; }
+.sidebar-item.active .sb-sync:hover { background: rgba(255,255,255,0.2); opacity: 1; }
+.sb-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.sb-dot.connected { background: var(--green); box-shadow: 0 0 3px var(--green); }
+.sb-dot.disconnected { background: #bbb; }
+.sb-mini-progress { height: 3px; background: rgba(0,0,0,0.1); border-radius: 2px; margin: 2px 4px 3px 28px; overflow: hidden; display: none; }
+.sb-mini-progress.visible { display: block; }
+.sb-mini-bar { height: 100%; background: #e8ff5a; border-radius: 2px; transition: width 0.3s; }
+.sb-lastsync { font-size: 9px; color: #888; padding: 0 10px 4px 28px; display: none; }
+.sb-lastsync.visible { display: block; }
+.music-view-toggle { display: flex; gap: 2px; }
+.view-toggle-btn { width: 24px; height: 22px; border: 1px solid #999; background: var(--btn-bg); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+.view-toggle-btn:first-child { border-radius: 3px 0 0 3px; }
+.view-toggle-btn:last-child { border-radius: 0 3px 3px 0; border-left: none; }
+.view-toggle-btn.active { background: linear-gradient(to bottom, #3875d7, #2a55b7); color: #fff; border-color: #2a55b7; }
+
+/* ── PAGES ── */
+#content { flex: 1; display: flex; flex-direction: column; overflow: hidden; position: relative; }
+.page { display: none; flex: 1; flex-direction: column; overflow: hidden; }
+.page.active { display: flex; }
+
+/* ── MUSIC TOOLBAR ── */
+#music-toolbar { display: flex; align-items: center; justify-content: space-between; padding: 4px 10px; background: linear-gradient(to bottom, #e8e8e8, #ddd); border-bottom: 1px solid var(--border); flex-shrink: 0; position: relative; z-index: 11; }
+/* ── MUSIC PAGE: BROWSER ── */
+#browser { display: flex; height: 160px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+.browser-col { flex: 1; border-right: 1px solid var(--border); overflow-y: auto; background: var(--list-bg); }
+.browser-col:last-child { border-right: none; }
+.browser-col-header { padding: 3px 8px; background: linear-gradient(to bottom, #e8e8e8, #d8d8d8); border-bottom: 1px solid var(--border); font-weight: bold; font-size: 10px; color: #444; position: sticky; top: 0; z-index: 1; }
+.browser-item { padding: 2px 8px; cursor: pointer; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.browser-item:hover { background: var(--list-alt); }
+.browser-item.selected { background: var(--list-selected); color: var(--list-selected-text); }
+
+/* ── MUSIC PAGE: TRACKLIST ── */
+#tracklist-wrap { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
+#tracklist-header { display: grid; grid-template-columns: var(--col-dur) var(--col-check) var(--col-title) var(--col-artist) var(--col-album); background: linear-gradient(to bottom, #e8e8e8, #d8d8d8); border-bottom: 1px solid var(--border); font-size: 10px; font-weight: bold; color: #444; flex-shrink: 0; }
+.th-cell { padding: 3px 8px; position: relative; overflow: hidden; white-space: nowrap; cursor: pointer; display: flex; align-items: center; gap: 3px; }
+.th-cell:hover { background: rgba(0,0,0,0.05); }
+.sort-arrow { font-size: 8px; color: #888; }
+.col-resizer { position: absolute; right: 0; top: 0; bottom: 0; width: 5px; cursor: col-resize; z-index: 2; }
+.col-resizer:hover, .col-resizer.dragging { background: #3875d7; opacity: 0.5; }
+#tracklist { flex: 1; overflow-y: auto; background: var(--list-bg); }
+.track-row { display: grid; grid-template-columns: var(--col-dur) var(--col-check) var(--col-title) var(--col-artist) var(--col-album); cursor: pointer; align-items: center; border-bottom: 1px solid #f0f0f0; }
+.track-row:nth-child(even) { background: var(--list-alt); }
+.track-row:hover { background: #dce8fb; }
+.track-row.selected { background: var(--list-selected); color: var(--list-selected-text); }
+.track-check { font-size: 10px; color: var(--green); text-align: center; padding: 2px 4px; }
+.track-row:not(.on-ipod) .track-check { color: #ddd; }
+.track-cell { font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px 8px; }
+.track-row.selected .track-cell { color: #d0e4ff; }
+.track-dur { text-align: right; color: #666; font-variant-numeric: tabular-nums; padding: 2px 8px; font-size: 11px; }
+.track-row.selected .track-dur { color: #d0e4ff; }
+
+/* ── BOTTOM BAR ── */
+#bottombar { background: var(--bar-bg); border-top: 1px solid var(--border); padding: 5px 10px; display: flex; align-items: center; gap: 6px; min-height: 38px; flex-shrink: 0; }
+.action-btn { padding: 3px 10px; border: 1px solid var(--btn-border); border-radius: 4px; background: var(--btn-bg); cursor: pointer; font-family: inherit; font-size: 11px; color: #222; box-shadow: 0 1px 2px rgba(0,0,0,0.15), inset 0 1px 0 rgba(255,255,255,0.7); white-space: nowrap; }
+.action-btn:hover { background: linear-gradient(to bottom, #f8f8f8, #e0e0e0); }
+.action-btn:active, .action-btn.active { background: var(--btn-active); box-shadow: inset 0 1px 2px rgba(0,0,0,0.2); }
+.action-btn:disabled { opacity: 0.5; cursor: default; }
+.action-btn.primary { background: linear-gradient(to bottom, #5a9ff5, #3875d7); border-color: #2a55b7; color: #fff; }
+.action-btn.primary:hover { background: linear-gradient(to bottom, #6aafff, #4885e7); }
+.action-btn.danger { background: linear-gradient(to bottom, #f55a5a, #d73838); border-color: #b72a2a; color: #fff; }
+#status-text { flex: 1; font-size: 11px; color: #444; text-align: center; }
+#track-count { font-size: 11px; color: #555; white-space: nowrap; }
+#last-sync { font-size: 10px; color: #888; white-space: nowrap; }
+
+/* ── LOG PANEL ── */
+#log-panel { display: none; position: absolute; bottom: 38px; left: 165px; right: 0; height: 200px; background: #1a1a1a; border-top: 2px solid #3875d7; z-index: 100; overflow-y: auto; padding: 8px 12px; font-family: 'Courier New', monospace; font-size: 11px; }
+#log-panel.visible { display: block; }
+.log-line { line-height: 1.6; color: #ccc; }
+.log-line.ok { color: #4caf50; }
+.log-line.error { color: #f44336; }
+.log-line.done { color: #e8ff5a; font-weight: bold; }
+.log-line.info { color: #4a90e2; }
+
+/* ── SYNC PROGRESS ── */
+#sync-progress { display: none; margin: 0 auto 12px; max-width: 600px; width: calc(100% - 48px); background: #f5f5f5; border: 1px solid #ddd; border-radius: 6px; padding: 12px 16px; flex-shrink: 0; }
+#sync-progress.visible { display: block; }
+.sp-track { font-size: 12px; font-weight: bold; color: #222; margin-bottom: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sp-bar-wrap { height: 8px; background: #ddd; border-radius: 4px; border: 1px solid #ccc; overflow: hidden; margin-bottom: 5px; }
+.sp-bar-fill { height: 100%; background: linear-gradient(to right, #3875d7, #5a9ff5); border-radius: 4px; transition: width 0.3s; }
+.sp-meta { display: flex; justify-content: space-between; font-size: 10px; color: #888; }
+/* Indeterminierter (animierter) Balken für Phasen ohne echte Prozentzahl (DB-Schreiben) */
+@keyframes sp-barber { from { background-position: 0 0; } to { background-position: 28px 0; } }
+.sp-bar-fill.indeterminate, .sb-mini-bar.indeterminate {
+  width: 100% !important;
+  background-image: repeating-linear-gradient(-45deg, rgba(255,255,255,0.35) 0 7px, rgba(255,255,255,0) 7px 14px), linear-gradient(to right, #3875d7, #5a9ff5);
+  background-size: 28px 28px, 100% 100%;
+  animation: sp-barber 0.8s linear infinite;
+}
+.sp-track.warn { color: #c62828; }
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 12px; }
+::-webkit-scrollbar-track { background: #e0e0e0; }
+::-webkit-scrollbar-thumb { background: #aaa; border-radius: 6px; border: 2px solid #e0e0e0; }
+
+/* ── iPOD PAGE ── */
+#page-ipod.active { display: flex; flex-direction: column; background: var(--list-bg); overflow: hidden; }
+#ipod-page-inner { display: flex; flex-direction: column; flex: 1; overflow: hidden; }
+/* Nur Body + Footer ausgrauen, NICHT die Kopfzeile — „Einlesen" muss klickbar bleiben,
+   um einen (neu) angeschlossenen iPod erkennen zu können. */
+#ipod-page-inner.ejected .ipod-body,
+#ipod-page-inner.ejected .ipod-footer { opacity: 0.45; pointer-events: none; }
+
+#ejected-banner { background: #fff8e1; border: 1px solid #ffe082; border-radius: 4px; padding: 8px 16px; font-size: 11px; color: #7a6000; margin: 8px auto 0; max-width: 600px; width: calc(100% - 48px); display: none; flex-shrink: 0; }
+#ejected-banner.visible { display: block; }
+
+.ipod-header { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; border-bottom: 1px solid var(--border); background: linear-gradient(to bottom, #f8f8f8, #f0f0f0); flex-shrink: 0; }
+.ipod-header-left { display: flex; align-items: center; gap: 10px; }
+.ipod-header-name { font-size: 15px; font-weight: bold; color: #222; }
+.ipod-header-sub { font-size: 10px; color: #888; margin-top: 1px; }
+.ipod-header-actions { display: flex; gap: 6px; }
+
+/* ── iPOD BODY ── */
+.ipod-body { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+
+/* Hero Card */
+.ipod-hero-card { background: #fff; border: 1px solid #ddd; border-radius: 8px; display: flex; overflow: hidden; }
+.ipod-hero-visual { width: 160px; min-width: 160px; background: linear-gradient(160deg, #2a2a2a, #111); display: flex; align-items: center; justify-content: center; padding: 20px; flex-shrink: 0; }
+.ipod-hero-info { flex: 1; padding: 16px 20px; display: flex; flex-direction: column; gap: 0; border-left: 1px solid #eee; }
+.ipod-hero-title { font-size: 16px; font-weight: bold; color: #222; margin-bottom: 2px; }
+.ipod-hero-sub { font-size: 11px; color: #888; margin-bottom: 14px; }
+.ipod-hero-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0; flex: 1; }
+.ipod-hero-row { display: flex; gap: 8px; padding: 6px 0; border-bottom: 1px solid #f0f0f0; font-size: 11px; align-items: baseline; }
+.ipod-hero-row:nth-child(odd) { padding-right: 16px; border-right: 1px solid #f0f0f0; }
+.ipod-hero-row:nth-child(even) { padding-left: 16px; }
+.ipod-hero-row:nth-last-child(-n+2) { border-bottom: none; }
+.ipod-hero-label { color: #999; width: 100px; flex-shrink: 0; }
+.ipod-hero-value { color: #222; font-weight: bold; }
+
+/* Stats Cards */
+.ipod-stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.ipod-stat-card { background: #fff; border: 1px solid #ddd; border-radius: 6px; padding: 10px 14px; display: flex; flex-direction: column; gap: 2px; }
+.ipod-stat-num { font-size: 20px; font-weight: bold; color: #3875d7; line-height: 1; }
+.ipod-stat-num.green { color: #4caf50; }
+.ipod-stat-num.orange { color: #f57c00; }
+.ipod-stat-num.red { color: #e53935; }
+.ipod-stat-label { font-size: 10px; color: #888; }
+
+/* Status Card — keine eigene Border, lebt in sync-box */
+.ipod-status-card { padding: 14px 16px; display: flex; align-items: center; gap: 14px; border-radius: 6px 6px 0 0; }
+.ipod-status-icon { font-size: 24px; flex-shrink: 0; }
+.ipod-status-text { flex: 1; }
+.ipod-status-title { font-size: 13px; font-weight: bold; color: #222; margin-bottom: 2px; }
+.ipod-status-sub { font-size: 11px; color: #888; }
+.ipod-status-card.ok { background: #f1f8e9; }
+.ipod-status-card.warn { background: #fffde7; }
+.ipod-status-card.syncing { background: #e3f2fd; }
+.ipod-status-card.error { background: #ffebee; }
+
+/* Sync Box: Status + Progress + Storage in einer Karte */
+.ipod-sync-box { background: #fff; border: 1px solid #ddd; border-radius: 6px; overflow: hidden; }
+.sync-box-divider { height: 1px; background: #e8e8e8; margin: 0; }
+.sync-box-storage { padding: 10px 14px 12px; border-top: 1px solid #eee; }
+#sync-progress { display: none; }
+#sync-progress.visible { display: block; }
+
+/* Info Grid */
+.ipod-info-box { background: #fff; border: 1px solid #ddd; border-radius: 6px; padding: 0; overflow: hidden; }
+.ipod-info-grid { display: grid; grid-template-columns: 1fr 1fr; }
+.info-row { display: flex; gap: 8px; padding: 7px 14px; border-bottom: 1px solid #f0f0f0; font-size: 11px; }
+.info-row:nth-child(odd) { border-right: 1px solid #f0f0f0; }
+.info-row:nth-last-child(-n+2) { border-bottom: none; }
+.info-label { color: #888; width: 110px; flex-shrink: 0; }
+.info-value { color: #222; font-weight: bold; }
+
+.ipod-footer { border-top: 1px solid var(--border); background: var(--bar-bg); padding: 8px 16px; display: flex; align-items: center; gap: 16px; flex-shrink: 0; min-height: 52px; }
+.ipod-storage-section { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.ipod-storage-bar { width: 100%; height: 12px; background: #c8c8c8; border-radius: 3px; border: 1px solid #aaa; overflow: hidden; box-shadow: inset 0 1px 2px rgba(0,0,0,0.15); display: flex; }
+.seg-musik { background: linear-gradient(to bottom, #f0c060, #d4a020); transition: width 0.5s; }
+.ipod-storage-meta { display: flex; align-items: center; justify-content: space-between; }
+.ipod-storage-label { font-size: 10px; color: #555; }
+.ipod-storage-legend { display: flex; gap: 10px; font-size: 10px; color: #666; }
+.legend-item { display: flex; align-items: center; gap: 3px; }
+.legend-dot { width: 8px; height: 8px; border-radius: 2px; border: 1px solid rgba(0,0,0,0.2); flex-shrink: 0; }
+.legend-dot.musik { background: #d4a020; }
+.legend-dot.frei { background: #c8c8c8; }
+.ipod-footer-actions { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+
+/* ── NAS INFO PAGE ── */
+#page-nas-info { overflow-y: auto; background: var(--list-bg); }
+.nas-header { padding: 16px 24px; border-bottom: 1px solid var(--border); background: linear-gradient(to bottom, #f5f5f5, #eee); }
+.nas-header h2 { font-size: 14px; font-weight: bold; color: #222; margin-bottom: 8px; }
+.nas-stats { display: flex; gap: 24px; }
+.nas-stat-num { font-size: 20px; font-weight: bold; color: #3875d7; }
+.nas-stat-label { font-size: 10px; color: #666; }
+.album-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--album-size, 140px), 1fr)); gap: 10px; padding: 16px; align-items: start; }
+.album-card { background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px; padding: 8px; text-align: center; cursor: pointer; position: relative; }
+.album-card:hover { background: #e0e8ff; border-color: #3875d7; }
+.album-sel { position: absolute; top: 12px; left: 12px; width: 22px; height: 22px; border-radius: 5px; border: 1px solid #888; background: rgba(255,255,255,0.92); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 14px; font-weight: bold; color: #3875d7; z-index: 2; box-shadow: 0 1px 3px rgba(0,0,0,0.25); }
+.album-sel:hover { border-color: #3875d7; }
+.album-sel.checked { background: #3875d7; color: #fff; border-color: #2a55b7; }
+.album-art { width: 100%; aspect-ratio: 1; background: linear-gradient(135deg, #c8c8c8, #a8a8a8); border-radius: 3px; margin: 0 auto 6px; display: flex; align-items: center; justify-content: center; font-size: 48px; overflow: hidden; }
+.album-name { font-size: 10px; font-weight: bold; color: #333; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.album-artist { font-size: 9px; color: #666; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.artist-group { padding: 0 16px 8px; }
+.artist-group-header { font-size: 12px; font-weight: bold; color: #333; padding: 10px 0 6px; border-bottom: 1px solid #ddd; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+.artist-group-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--album-size, 140px), 1fr)); gap: 10px; }
+.nas-toolbar { display: flex; align-items: center; justify-content: space-between; padding: 6px 16px; background: linear-gradient(to bottom, #e8e8e8, #ddd); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+.nas-toolbar-left { display: flex; gap: 4px; }
+.nas-view-btn { padding: 2px 10px; border: 1px solid #999; border-radius: 3px; background: var(--btn-bg); font-family: inherit; font-size: 11px; cursor: pointer; }
+.nas-view-btn.active { background: linear-gradient(to bottom, #3875d7, #2a55b7); color: #fff; border-color: #2a55b7; }
+.size-slider-wrap { display: flex; align-items: center; gap: 6px; font-size: 10px; color: #666; }
+.size-slider { -webkit-appearance: none; width: 80px; height: 4px; background: #bbb; border-radius: 2px; outline: none; cursor: pointer; }
+.size-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; border-radius: 50%; background: #666; border: 1px solid #444; cursor: pointer; }
+
+/* ── ALBUM DETAIL ── */
+/* Exakt das Muster des funktionierenden Album-Rasters: Flex-Column-Container mit einer
+   flex-shrink:0-Kopfzeile und EINEM inneren Scroll-Bereich (.ad-scroll, flex:1, min-height:0). */
+#album-detail-view { display: none; position: absolute; top: 32px; left: 0; right: 0; bottom: 0; flex-direction: column; background: var(--list-bg); z-index: 12; }
+.ad-topbar { display: flex; align-items: center; gap: 10px; padding: 6px 16px; background: linear-gradient(to bottom, #e8e8e8, #ddd); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+.ad-scroll { flex: 1; min-height: 0; overflow-y: auto; }
+.ad-hero { display: flex; gap: 18px; padding: 18px 24px; border-bottom: 1px solid var(--border); align-items: center; }
+.ad-cover { width: 160px; height: 160px; min-width: 160px; border-radius: 6px; overflow: hidden; background: linear-gradient(135deg, #c8c8c8, #a8a8a8); display: flex; align-items: center; justify-content: center; font-size: 64px; box-shadow: 0 2px 8px rgba(0,0,0,0.25); }
+.ad-cover img { width: 100%; height: 100%; object-fit: cover; }
+.ad-meta { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 0; }
+.ad-album { font-size: 20px; font-weight: bold; color: #222; overflow: hidden; text-overflow: ellipsis; }
+.ad-artist { font-size: 14px; color: #3875d7; cursor: pointer; align-self: flex-start; }
+.ad-artist:hover { text-decoration: underline; }
+.ad-sub { font-size: 11px; color: #888; margin-top: 6px; }
+.ad-list { }
+.ad-empty { padding: 30px; text-align: center; color: #888; font-size: 12px; }
+.ad-row { display: grid; grid-template-columns: 40px 28px 1fr 60px 32px; align-items: center; padding: 4px 24px; border-bottom: 1px solid #f0f0f0; font-size: 12px; cursor: pointer; }
+.ad-row:nth-child(even) { background: var(--list-alt); }
+.ad-row:hover { background: #dce8fb; }
+.ad-num { color: #999; text-align: right; padding-right: 12px; font-variant-numeric: tabular-nums; }
+.ad-check { text-align: center; color: var(--green); font-size: 10px; }
+.ad-row:not(.on-ipod) .ad-check { color: #ddd; }
+.ad-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ad-dur { text-align: right; color: #666; font-variant-numeric: tabular-nums; }
+.ad-edit { text-align: center; color: #999; opacity: 0; font-size: 12px; }
+.ad-row:hover .ad-edit { opacity: 0.8; }
+.ad-edit:hover { color: #3875d7; opacity: 1; }
+
+/* ── EDIT PANEL ── */
+#edit-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 250; align-items: center; justify-content: center; }
+#edit-overlay.visible { display: flex; }
+#edit-modal { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 18px 22px; width: 540px; max-width: calc(100% - 32px); box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
+#edit-modal h3 { font-size: 13px; margin-bottom: 14px; }
+.edit-grid { display: flex; gap: 18px; }
+.edit-cover-col { display: flex; flex-direction: column; gap: 8px; align-items: center; flex-shrink: 0; }
+.edit-cover { width: 130px; height: 130px; border-radius: 6px; overflow: hidden; background: linear-gradient(135deg, #c8c8c8, #a8a8a8); display: flex; align-items: center; justify-content: center; font-size: 48px; box-shadow: 0 1px 4px rgba(0,0,0,0.2); }
+.edit-cover img { width: 100%; height: 100%; object-fit: cover; }
+.edit-fields { flex: 1; display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.ef { display: flex; align-items: center; gap: 8px; font-size: 11px; }
+.ef > span { width: 96px; color: #666; flex-shrink: 0; text-align: right; }
+.ef input { flex: 1; padding: 3px 7px; border: 1px solid #999; border-radius: 4px; font-family: inherit; font-size: 11px; background: #fff; box-shadow: inset 0 1px 2px rgba(0,0,0,0.08); outline: none; min-width: 0; }
+.ef input:focus { border-color: #3875d7; box-shadow: inset 0 1px 2px rgba(0,0,0,0.08), 0 0 0 2px rgba(56,117,215,0.2); }
+#edit-msg { font-size: 10px; color: #888; min-height: 14px; margin: 10px 0 4px; }
+#edit-msg.err { color: var(--red); }
+#edit-msg.ok { color: #2e7d32; }
+
+/* ── FEATURINGS DIALOG ── */
+#feat-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 260; align-items: center; justify-content: center; }
+#feat-overlay.visible { display: flex; }
+#feat-modal { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 18px 22px; width: 620px; max-width: calc(100% - 32px); box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
+#feat-modal h3 { font-size: 13px; margin-bottom: 4px; }
+.feat-intro { font-size: 11px; color: #777; margin-bottom: 12px; }
+.feat-opts { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.feat-opt { display: flex; align-items: flex-start; gap: 8px; font-size: 12px; cursor: pointer; }
+.feat-opt input { margin-top: 2px; }
+.feat-ex { color: #888; font-size: 10px; }
+#feat-preview { max-height: 320px; overflow-y: auto; border: 1px solid var(--border); border-radius: 6px; background: #fff; }
+.feat-count { font-size: 10px; color: #555; padding: 6px 10px; background: #f5f5f5; border-bottom: 1px solid #eee; position: sticky; top: 0; }
+.feat-row { padding: 6px 10px; border-bottom: 1px solid #f0f0f0; font-size: 11px; line-height: 1.5; }
+.feat-row:last-child { border-bottom: none; }
+.feat-old { color: #999; text-decoration: line-through; }
+.feat-new { color: #222; font-weight: bold; }
+.feat-arrow { color: #3875d7; margin: 0 5px; }
+.feat-empty { padding: 24px; text-align: center; color: #888; font-size: 12px; }
+
+/* ── COVER-SUCHE DIALOG ── */
+#cover-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 260; align-items: center; justify-content: center; }
+#cover-overlay.visible { display: flex; }
+#cover-modal { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 18px 22px; width: 640px; max-width: calc(100% - 32px); box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
+#cover-modal h3 { font-size: 13px; margin-bottom: 4px; }
+.cover-intro { font-size: 11px; color: #777; margin-bottom: 10px; }
+.cover-search-row { display: flex; gap: 8px; margin-bottom: 12px; }
+.cover-search-row input { flex: 1; padding: 4px 9px; border: 1px solid #999; border-radius: 4px; font-family: inherit; font-size: 11px; background: #fff; outline: none; }
+.cover-search-row input:focus { border-color: #3875d7; box-shadow: 0 0 0 2px rgba(56,117,215,0.2); }
+#cover-results { max-height: 420px; overflow-y: auto; }
+.cover-group { margin-bottom: 14px; }
+.cover-group:last-child { margin-bottom: 0; }
+.cover-group-title { font-size: 11px; font-weight: bold; color: #444; margin: 0 0 6px; padding-bottom: 3px; border-bottom: 1px solid var(--border); }
+.cover-group-grid { display: flex; gap: 10px; overflow-x: auto; overflow-y: hidden; padding-bottom: 8px; }
+.cover-card { border: 1px solid var(--border); border-radius: 6px; padding: 6px; cursor: pointer; background: #fff; text-align: center; width: 140px; flex: 0 0 140px; }
+.cover-card:hover { border-color: #3875d7; background: #e8f0ff; }
+.cover-card img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; background: #eee; }
+.cover-card-album { font-size: 10px; font-weight: bold; color: #222; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cover-card-artist { font-size: 9px; color: #777; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cover-empty { padding: 24px; text-align: center; color: #888; font-size: 12px; }
+
+/* ── MODAL ── */
+#modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 200; align-items: center; justify-content: center; }
+#modal-overlay.visible { display: flex; }
+#modal { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 20px 24px; min-width: 300px; box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
+#modal h3 { font-size: 13px; margin-bottom: 10px; }
+#modal p { font-size: 11px; color: #555; margin-bottom: 16px; line-height: 1.6; white-space: pre-line; }
+.modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
+</style>
+</head>
+<body>
+
+<!-- TOOLBAR -->
+<div id="toolbar">
+  <div style="display:flex;gap:4px">
+    <button class="tb-btn">⏮</button>
+    <button class="tb-btn" style="width:32px;height:32px;font-size:12px">▶</button>
+    <button class="tb-btn">⏭</button>
+  </div>
+  <div id="now-playing">
+    <div class="np-title" id="np-title">KINAS iPod Sync</div>
+    <div class="np-sub" id="np-sub">Bereit</div>
+  </div>
+</div>
+
+<!-- SEARCH -->
+<div id="search-wrap">
+  <span style="color:#888;font-size:12px">🔍</span>
+  <input type="text" id="search-input" placeholder="Suchen..." oninput="onSearch(this.value)">
+  <button class="action-btn" id="btn-ext" onclick="toggleExt()" style="padding:2px 8px">Endung</button>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+
+  <!-- SIDEBAR -->
+  <div id="sidebar">
+    <div class="sidebar-header">Mediathek</div>
+    <div class="sidebar-item active" data-view="music" onclick="switchView('music')">
+      <span class="icon">🎵</span>
+      <span class="sb-label">Musik</span>
+      <span class="sb-badge new" id="sb-new-badge" style="display:none"></span>
+    </div>
+    <div class="sidebar-header" style="margin-top:8px">Gerät</div>
+    <div class="sidebar-item" data-view="ipod" onclick="switchView('ipod')">
+      <span class="sb-dot disconnected" id="sb-ipod-dot"></span>
+      <span class="sb-label">iPod</span>
+      <span class="sb-count" id="sb-ipod-count"></span>
+      <button class="sb-sync" id="sb-sync-btn" title="Synchronisieren" onclick="event.stopPropagation(); startSync(); switchView('ipod')" style="display:none">▶</button>
+      <button class="sb-eject" id="sb-eject-btn" title="Auswerfen" onclick="event.stopPropagation(); ejectIpod()" style="display:none">⏏</button>
+    </div>
+    <div class="sb-mini-progress" id="sb-mini-progress"><div class="sb-mini-bar" id="sb-mini-bar" style="width:0%"></div></div>
+    <div class="sb-lastsync" id="sb-lastsync"></div>
+  </div>
+
+  <!-- CONTENT -->
+  <div id="content">
+
+    <!-- MUSIK PAGE -->
+    <div class="page active" id="page-music">
+      <div id="music-toolbar">
+        <div class="music-view-toggle">
+          <button class="view-toggle-btn active" id="mv-list" title="Listenansicht" onclick="setMusicView('list')">≡</button>
+          <button class="view-toggle-btn" id="mv-grid" title="Albumraster" onclick="setMusicView('grid')">⊞</button>
+        </div>
+        <div class="size-slider-wrap" id="grid-slider-wrap" style="display:none">
+          <span style="font-size:9px">🔲</span>
+          <input type="range" class="size-slider" id="album-size-slider" min="80" max="220" value="140" oninput="updateAlbumSize(this.value)">
+          <span style="font-size:9px">⬛</span>
+        </div>
+        <div style="font-size:10px;color:#888" id="music-track-info"></div>
+      </div>
+      <div id="browser">
+        <div class="browser-col" id="col-artist">
+          <div class="browser-col-header">Interpret</div>
+          <div class="browser-item selected">Alle Interpreten</div>
+        </div>
+        <div class="browser-col" id="col-album">
+          <div class="browser-col-header">Album</div>
+          <div class="browser-item selected">Alle Alben</div>
+        </div>
+        <div class="browser-col" id="col-preview">
+          <div class="browser-col-header">Titel Vorschau</div>
+        </div>
+      </div>
+      <div id="tracklist-wrap">
+        <div id="tracklist-header">
+          <div class="th-cell" onclick="sortBy('tracklen')" style="justify-content:flex-end">Dauer<span class="sort-arrow" id="sort-tracklen"></span></div>
+          <div class="th-cell">✓</div>
+          <div class="th-cell" onclick="sortBy('name')">Titelname<span class="sort-arrow" id="sort-name"></span><div class="col-resizer" data-col="title"></div></div>
+          <div class="th-cell" onclick="sortBy('artist')">Interpret<span class="sort-arrow" id="sort-artist"></span><div class="col-resizer" data-col="artist"></div></div>
+          <div class="th-cell" onclick="sortBy('album')">Album<span class="sort-arrow" id="sort-album"></span><div class="col-resizer" data-col="album"></div></div>
+        </div>
+        <div id="tracklist"><div style="padding:20px;text-align:center;color:#888">Lade...</div></div>
+      </div>
+    </div>
+
+    <!-- iPOD PAGE -->
+    <div class="page" id="page-ipod">
+      <div id="ejected-banner">⏏️ iPod wurde ausgeworfen — Kabel kann sicher getrennt werden.</div>
+      <div id="ipod-page-inner" style="display:flex;flex-direction:column;flex:1;overflow:hidden">
+
+        <!-- HEADER -->
+        <div class="ipod-header">
+          <div class="ipod-header-left">
+            <div>
+              <div class="ipod-header-name" id="info-device-name">iPod Classic</div>
+              <div class="ipod-header-sub" id="info-device-sub">5.5th Generation · 30 GB</div>
+            </div>
+          </div>
+          <div class="ipod-header-actions">
+            <button class="action-btn" id="btn-rescan" onclick="rescanIpod()">🔄 Einlesen</button>
+            <button class="action-btn danger" id="btn-eject" onclick="ejectIpod()">⏏️ Auswerfen</button>
+            <button class="action-btn" id="btn-restore" onclick="confirmReset()">Wiederherstellen…</button>
+          </div>
+        </div>
+
+        <!-- BODY -->
+        <div class="ipod-body" style="max-width:860px;margin:0 auto;width:100%">
+
+          <!-- HERO CARD: iPod Bild + Info -->
+          <div class="ipod-hero-card">
+            <div class="ipod-hero-visual" id="ipod-hero-visual">
+              <svg width="90" height="150" viewBox="0 0 120 200" xmlns="http://www.w3.org/2000/svg">
+                <rect x="5" y="5" width="110" height="190" rx="14" fill="#1a1a1a" stroke="#444" stroke-width="2"/>
+                <rect x="15" y="18" width="90" height="68" rx="4" fill="#0a0f1a"/>
+                <rect x="17" y="20" width="86" height="64" rx="3" fill="#1a2540" opacity="0.8"/>
+                <text x="60" y="58" text-anchor="middle" fill="#4a90e2" font-size="9" font-family="monospace" opacity="0.9">♪ KINAS</text>
+                <circle cx="60" cy="148" r="38" fill="#222" stroke="#444" stroke-width="1.5"/>
+                <circle cx="60" cy="148" r="14" fill="#2a2a2a" stroke="#555" stroke-width="1"/>
+                <circle cx="60" cy="148" r="6" fill="#333"/>
+                <text x="60" y="118" text-anchor="middle" fill="#aaa" font-size="6.5" font-family="sans-serif" letter-spacing="0.5">MENU</text>
+                <text x="29" y="153" text-anchor="middle" fill="#aaa" font-size="10">⏮</text>
+                <text x="91" y="153" text-anchor="middle" fill="#aaa" font-size="10">⏭</text>
+                <text x="60" y="176" text-anchor="middle" fill="#aaa" font-size="10">▶</text>
+                <rect x="52" y="82" width="16" height="2" rx="1" fill="#333"/>
+              </svg>
+            </div>
+            <div class="ipod-hero-info">
+              <div class="ipod-hero-title" id="info-hero-name">iPod Classic</div>
+              <div class="ipod-hero-sub" id="info-hero-sub">5.5th Generation · 30 GB</div>
+              <div class="ipod-hero-grid" id="info-rows"></div>
+            </div>
+          </div>
+
+          <!-- STAT CARDS -->
+          <div class="ipod-stats-row">
+            <div class="ipod-stat-card">
+              <div class="ipod-stat-num" id="stat-ipod-tracks">—</div>
+              <div class="ipod-stat-label">Tracks auf iPod</div>
+            </div>
+            <div class="ipod-stat-card">
+              <div class="ipod-stat-num" id="stat-nas-tracks">—</div>
+              <div class="ipod-stat-label">Tracks auf NAS</div>
+            </div>
+            <div class="ipod-stat-card">
+              <div class="ipod-stat-num" id="stat-missing" style="color:#f57c00">—</div>
+              <div class="ipod-stat-label">Fehlen noch</div>
+            </div>
+            <div class="ipod-stat-card">
+              <div class="ipod-stat-num" id="stat-free-gb">—</div>
+              <div class="ipod-stat-label">GB frei</div>
+            </div>
+          </div>
+
+          <!-- STATUS + PROGRESS + STORAGE (eine Box, iTunes-Style) -->
+          <div class="ipod-sync-box" id="ipod-sync-box">
+            <!-- Status Row -->
+            <div class="ipod-status-card ok" id="ipod-status-card">
+              <div class="ipod-status-icon" id="ipod-status-icon">✅</div>
+              <div class="ipod-status-text">
+                <div class="ipod-status-title" id="ipod-status-title">iPod ist aktuell</div>
+                <div class="ipod-status-sub" id="ipod-status-sub">Alle Tracks synchronisiert</div>
+              </div>
+            </div>
+            <!-- Divider -->
+            <div class="sync-box-divider" id="sync-box-divider" style="display:none"></div>
+            <!-- Progress (nur wenn Sync läuft oder fertig) -->
+            <div id="sync-progress" style="padding:12px 14px 0">
+              <div class="sp-track" id="sp-track">Bereit</div>
+              <div class="sp-bar-wrap" style="margin:8px 0 5px"><div class="sp-bar-fill" id="sp-bar" style="width:0%"></div></div>
+              <div class="sp-meta">
+                <span id="sp-count">0 / 0</span>
+                <span id="sp-speed"></span>
+                <span id="sp-eta"></span>
+              </div>
+            </div>
+            <!-- Storage Bar -->
+            <div class="sync-box-storage">
+              <div class="ipod-storage-bar" style="height:12px;margin-bottom:5px">
+                <div class="seg-musik" id="seg-musik" style="width:0%"></div>
+              </div>
+              <div class="ipod-storage-meta">
+                <div class="ipod-storage-label" id="ipod-storage-label">— GB frei</div>
+                <div class="ipod-storage-legend">
+                  <span class="legend-item"><span class="legend-dot musik"></span>Musik</span>
+                  <span class="legend-item"><span class="legend-dot frei"></span>Frei</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- FOOTER -->
+        <div class="ipod-footer">
+          <div class="ipod-storage-section" style="flex:1">
+            <div style="font-size:10px;color:#888" id="ipod-footer-info">Bereit</div>
+          </div>
+          <div class="ipod-footer-actions">
+            <label id="opt-flac-label" title="FLAC → ALAC und OGG → AAC transkodieren (iPod kann beide nicht nativ abspielen). Aus = FLAC/OGG überspringen." style="display:flex;align-items:center;gap:5px;font-size:11px;color:#555;cursor:pointer;margin-right:8px;white-space:nowrap">
+              <input type="checkbox" id="opt-flac" checked onchange="saveFlacOpt()"> FLAC/OGG&nbsp;transkodieren
+            </label>
+            <label id="opt-autoeject-label" title="Nach erfolgreichem Sync den iPod automatisch sicher auswerfen — anstecken, Sync starten, weggehen." style="display:flex;align-items:center;gap:5px;font-size:11px;color:#555;cursor:pointer;margin-right:8px;white-space:nowrap">
+              <input type="checkbox" id="opt-autoeject" onchange="saveAutoEjectOpt()"> Auto-Auswerfen
+            </label>
+            <button class="action-btn danger" id="btn-cancel-sync" onclick="cancelSync()" title="Sync sicher abbrechen — die Datenbank wird sauber geschrieben, kein Datenverlust" style="display:none">⏹ Abbrechen</button>
+            <button class="action-btn primary" id="btn-sync" onclick="startSync()">Synchronisieren</button>
+            <button class="action-btn" onclick="switchView('music')">Fertig</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- GRID VIEW (in Music Page eingebettet) -->
+    <div id="music-grid-view" style="display:none;position:absolute;top:32px;left:0;right:0;bottom:0;flex-direction:column;background:var(--list-bg);z-index:10">
+      <div class="nas-toolbar" style="flex-shrink:0">
+        <div class="nas-toolbar-left">
+          <button class="nas-view-btn active" id="nas-btn-album" onclick="setNasView('album')">Nach Album</button>
+          <button class="nas-view-btn" id="nas-btn-artist" onclick="setNasView('artist')">Nach Künstler</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <button class="action-btn" id="btn-sel-clear" onclick="clearAlbumSelection()" style="display:none;padding:2px 8px">Auswahl leeren</button>
+          <button class="action-btn primary" id="btn-sync-selected" onclick="syncSelected()" style="display:none;padding:2px 10px">▶ Auswahl synchronisieren</button>
+          <div style="font-size:10px;color:#888" id="grid-stats-text"></div>
+        </div>
+      </div>
+      <div id="album-grid" style="overflow-y:auto;flex:1;min-height:0"><div style="padding:20px;color:#888">Lade Alben...</div></div>
+    </div>
+
+    <!-- ALBUM DETAIL (in Music Page eingebettet) -->
+    <div id="album-detail-view">
+      <div class="ad-topbar">
+        <button class="action-btn" onclick="closeAlbumDetail()">← Alben</button>
+        <div style="font-size:10px;color:#888;flex:1" id="ad-stats"></div>
+        <button class="action-btn" id="ad-sel-btn" onclick="toggleCurrentAlbumSelect()" title="Dieses Album für den selektiven Sync auswählen">☐ Für Sync</button>
+        <button class="action-btn" onclick="openAlbumEdit(currentAlbum.artist, currentAlbum.album)">✎ Album bearbeiten</button>
+      </div>
+      <div class="ad-scroll">
+        <div class="ad-hero">
+          <div class="ad-cover" id="ad-cover">🎵</div>
+          <div class="ad-meta">
+            <div class="ad-album" id="ad-album-name">—</div>
+            <div class="ad-artist" id="ad-album-artist" onclick="openArtistFromAlbum()">—</div>
+            <div class="ad-sub" id="ad-album-sub"></div>
+          </div>
+        </div>
+        <div class="ad-list" id="ad-list"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- LOG -->
+<div id="log-panel"></div>
+
+<!-- BOTTOM BAR -->
+<div id="bottombar">
+  <button class="action-btn" onclick="toggleLog()">📋 Log</button>
+  <button class="action-btn" onclick="loadStatus()">↺</button>
+  <button class="action-btn" id="btn-cache-refresh" onclick="refreshCache()" title="NAS-Cache neu aufbauen">🔄 Cache</button>
+  <div id="status-text">Bereit</div>
+  <div id="track-count">—</div>
+  <div id="last-sync"></div>
+  <button class="action-btn" onclick="showChangelog()" style="margin-left:auto;color:#888;font-size:10px;padding:2px 6px">v2.0</button>
+</div>
+
+<!-- CHANGELOG MODAL -->
+<div id="changelog-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:300;align-items:center;justify-content:center">
+  <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:20px 24px;min-width:360px;max-width:480px;box-shadow:0 8px 24px rgba(0,0,0,0.3)">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+      <h3 style="font-size:13px">KINAS iPod Sync</h3>
+      <button class="action-btn" onclick="closeChangelog()" style="padding:2px 8px">✕</button>
+    </div>
+    <div style="font-size:11px;color:#555;line-height:1.8">
+      <div style="font-weight:bold;color:#222;margin-bottom:6px">v2.0 — Juni 2026</div>
+      <div>✅ „🖼 Cover holen" in der Album-Ansicht — fehlende Cover online suchen (iTunes DE + MusicBrainz/Cover Art Archive), anklicken, einbetten</div>
+      <div>✅ Generische Mount-Logik (Datenpartition automatisch finden) + Schutz vor nicht unterstützten Modellen (Nano 6G/7G, iTunesCDB)</div>
+      <div>✅ Aufgeräumt: „Cover holen" und „Featurings" sind jetzt im „Album bearbeiten"-Dialog gebündelt (statt eigener Topbar-Buttons)</div>
+      <div style="margin-top:8px;font-weight:bold;color:#222;margin-bottom:4px">v1.9 — Juni 2026</div>
+      <div>✅ Selektiver Sync — Alben im Raster per Häkchen auswählen, „▶ Auswahl synchronisieren" überträgt nur diese (additiv, entfernt nichts)</div>
+      <div>✅ Auswahl-Toggle auch in der Album-Detailansicht; „Synchronisieren" bleibt der Voll-Sync</div>
+      <div>✅ Multi-iPod: Sync nutzt die iTunesDB des angeschlossenen Geräts als alleinige Wahrheit — kein globaler „schon synchronisiert"-Speicher mehr. Verschiedene iPods (Video, Nano …) ohne Wiederherstellen nutzbar</div>
+      <div>✅ Geräteinfos (Modell/Generation/Kapazität) generisch via libgpod aus der SysInfoExtended — korrekt für jedes Modell, kein „xMA446" mehr</div>
+      <div>✅ iPod-Erkennung robust: App findet das Gerät selbst über /sys/block (entfernbares Apple-Gerät) — kein zwingender /dev/ipod-Symlink mehr, übersteht NAS-Updates/Reboots</div>
+      <div style="margin-top:8px;font-weight:bold;color:#222;margin-bottom:4px">v1.8 — Juni 2026</div>
+      <div>✅ „⏹ Abbrechen" während des Syncs — stoppt nach dem aktuellen Track und schreibt die Datenbank sauber zu Ende (kein DB-Schaden, kein Wiederherstellen am PC nötig)</div>
+      <div>✅ Abbruch wird in der Schreibphase bewusst ausgeblendet (der DB-Write darf nicht unterbrochen werden)</div>
+      <div>✅ Automatische iPod-Modellerkennung (SysInfoExtended direkt vom Gerät) — funktioniert jetzt für jedes Modell statt nur den MA446 (Fallback per IPOD_MODEL)</div>
+      <div style="margin-top:8px;font-weight:bold;color:#222;margin-bottom:4px">v1.7 — Juni 2026</div>
+      <div>✅ „✨ Featurings"-Button in der Album-Ansicht — verschiebt Gast-Künstler aus dem Interpret-Feld in den Titel</div>
+      <div>✅ Erkennt „&", „feat." und „ft." (einzeln abschaltbar), mit Live-Vorschau vor dem Übernehmen</div>
+      <div>✅ Wirkt nur auf das geöffnete Album — gesplittete Alben werden so zusammengeführt, Kollabo-Alben bleiben unangetastet</div>
+      <div>🐞 Fix: „Einlesen" bleibt jetzt klickbar, wenn kein iPod verbunden ist (vorher mit-ausgegraut)</div>
+      <div>🐞 Fix: Cover landen wieder auf dem iPod — SysInfo-Modell war „xMA446", libgpod braucht „MA446" (sonst supports_artwork=False)</div>
+      <div style="margin-top:8px;font-weight:bold;color:#222;margin-bottom:4px">v1.6 — Juni 2026</div>
+      <div>✅ Metadaten editieren — iTunes-Style Panel pro Song und album-weit</div>
+      <div>✅ Cover hochladen und in die Dateien einbetten (landet auch auf dem iPod)</div>
+      <div>✅ Tags werden in die Originaldateien zurückgeschrieben (RW-Mount)</div>
+      <div>✅ Automatisches Tag-Backup beim ersten Schreiben + „↶ Original" zum Zurücksetzen</div>
+      <div>🐞 Fix: Album-Detailansicht blieb in Firefox leer — Layout 1:1 wie das Raster, Raster wird hinter dem Detail ausgeblendet</div>
+      <div>✅ „Musik" öffnet jetzt standardmäßig die Cover-/Rasteransicht statt der Liste</div>
+      <div>✅ Album-Reihenfolge nach echter Track-Nr. (auch aus Dateinamen wie „03 - Titel"), Unnummerierte ans Ende; Backfill alter Cache-Einträge beim Start</div>
+      <div style="margin-top:8px;font-weight:bold;color:#222;margin-bottom:4px">v1.5 — Juni 2026</div>
+      <div>✅ Album-Detailansicht — Klick aufs Album zeigt Cover + Tracklist nach Track-Nr.</div>
+      <div>✅ Ordner-Cover-Fallback (cover.jpg/folder.jpg) — auch ohne eingebettetes Cover landet Artwork auf dem iPod</div>
+      <div>✅ Track-Nummern im NAS-Cache (einmal „Cache" klicken zum Befüllen)</div>
+      <div style="margin-top:8px;font-weight:bold;color:#222;margin-bottom:4px">v1.4 — Juni 2026</div>
+      <div>✅ OGG → AAC Transkodierung — OGG-Tracks werden nicht mehr stumm übersprungen</div>
+      <div>✅ Schalter heißt jetzt „FLAC/OGG transkodieren" (gilt für beide Formate)</div>
+      <div>✅ Reset räumt nun auch WAV-Dateien vom iPod</div>
+      <div>✅ Grünes ✓ „auf iPod" funktioniert (Abgleich via Titel+Interpret+Album)</div>
+      <div style="margin-top:8px;font-weight:bold;color:#222;margin-bottom:4px">v1.3 — Juni 2026</div>
+      <div>✅ Cover-Artwork wird auf den iPod gesynct (Cover Flow / Now Playing)</div>
+      <div>✅ Album-Raster zeigt echte Cover statt 🎵 (Lazy-Loading)</div>
+      <div>✅ FLAC → ALAC Transkodierung reaktiviert + An/Aus-Schalter</div>
+      <div>✅ Top-Display wird zum Live-Log-Ticker während des Syncs</div>
+      <div>✅ Delta-Sync-Schlüssel um Album erweitert — keine Track-Kollisionen mehr</div>
+      <div>✅ Suche wirkt jetzt auch in der Albumraster-Ansicht</div>
+      <div>✅ Auswerfen: os.sync + sauberer umount — schützt iTunesDB vor Korruption</div>
+      <div>✅ Eject-Bug behoben (kein falsches „Fehler beim Auswerfen" mehr)</div>
+      <div>✅ Sync-Start gegen Doppelklick-Race abgesichert</div>
+      <div>✅ libgpod-ABI-Self-Test — warnt vor stiller DB-Korruption nach Updates</div>
+      <div>✅ Hero-Card zeigt jetzt echte Geräteinfos (doppelte IDs behoben)</div>
+      <div>✅ Status oben rechts entfernt (redundant zur Sidebar)</div>
+      <div>✅ Aufräumen: lifespan-Handler, .dockerignore, schlankeres Image</div>
+      <div style="margin-top:8px;font-weight:bold;color:#222;margin-bottom:4px">v1.2 — Mai 2025</div>
+      <div>✅ Sidebar: iPod-Verbindungsdot (grün/grau)</div>
+      <div>✅ Sidebar: Track-Anzahl direkt beim iPod-Eintrag</div>
+      <div>✅ Sidebar: ▶ Sync-Button — Sync ohne Seitenwechsel starten</div>
+      <div>✅ Sidebar: ⏏ Eject-Button — direkt auswerfen</div>
+      <div>✅ Sidebar: +N Badge bei Musik wenn NAS mehr Tracks hat als iPod</div>
+      <div>✅ Sidebar: Mini-Fortschrittsbalken während Sync (gelb → grün)</div>
+      <div>✅ Sidebar: Letzte Sync-Zeit als Subtext</div>
+      <div>✅ Musik-Seite: ≡/⊞ Toggle zwischen Listen- und Grid-Ansicht</div>
+      <div>✅ Grid-Ansicht: Größen-Slider (80–220px) stufenlos</div>
+      <div>✅ Grid-Ansicht: Gruppierung nach Album oder Künstler</div>
+      <div>✅ Grid-Klick filtert direkt die Listenansicht — kein Page-Jump</div>
+      <div>✅ NAS Info aus Sidebar entfernt — in Musik-Seite integriert</div>
+      <div>✅ udev-Regel: iPod immer als /dev/ipod — kein sdX-Problem mehr</div>
+      <div style="margin-top:8px;font-weight:bold;color:#222;margin-bottom:4px">v1.1 — Mai 2025</div>
+      <div>✅ Sync läuft als Background-Thread — Browser-Reload unterbricht nichts</div>
+      <div>✅ Sync-Status persistent — Progressbar bleibt nach Reload</div>
+      <div>✅ Delta Sync via Titel+Artist (SQLite) statt Dateiname</div>
+      <div>✅ Speichercheck vor Sync</div>
+      <div>✅ Timeout für hängende Tracks (60s)</div>
+      <div>✅ Speed + ETA im Backend berechnet</div>
+      <div>✅ Erfolgsmeldung nach Sync</div>
+      <div>✅ init: true — kein Zombie-Container mehr</div>
+      <div style="margin-top:8px;font-weight:bold;color:#222;margin-bottom:4px">v1.0 — Mai 2025</div>
+      <div>✅ iTunes-Style UI mit 3-Spalten-Browser</div>
+      <div>✅ iPod Classic 5.5G Sync via libgpod</div>
+      <div>✅ FLAC → ALAC Transkodierung via ffmpeg</div>
+      <div>✅ DB einmal öffnen/schreiben — stabiler Sync</div>
+      <div>✅ SQLite Cache für NAS-Tracks</div>
+      <div>✅ iPod dauerhaft gemountet</div>
+      <div>✅ Hot Swap — automatische Erkennung</div>
+      <div>✅ Sicheres Auswerfen</div>
+      <div>✅ Wiederherstellen ohne Strukturverlust</div>
+      <div style="margin-top:10px;color:#aaa;font-size:10px">KINAS · NAS: UGREEN DXP4800P</div>
+    </div>
+  </div>
+</div>
+
+<!-- COVER-SUCHE DIALOG -->
+<div id="cover-overlay">
+  <div id="cover-modal">
+    <h3 id="cover-title">Cover online suchen</h3>
+    <div class="cover-intro">Treffer von iTunes &amp; MusicBrainz — klick das passende Cover an, es wird in alle Tracks des Albums eingebettet.</div>
+    <div class="cover-search-row">
+      <input id="cover-term" placeholder="Suchbegriff (Interpret Album)…" onkeydown="if(event.key==='Enter')searchCover()">
+      <button class="action-btn" onclick="searchCover()">🔍 Suchen</button>
+    </div>
+    <div id="cover-results"></div>
+    <div class="modal-actions" style="margin-top:14px">
+      <button class="action-btn" onclick="closeCoverSearch()">Schließen</button>
+    </div>
+  </div>
+</div>
+
+<!-- FEATURINGS DIALOG -->
+<div id="feat-overlay">
+  <div id="feat-modal">
+    <h3 id="feat-title">Featurings in den Titel verschieben</h3>
+    <div class="feat-intro">Verschiebt Gast-Künstler aus dem Interpret-Feld in den Titel — nur für die Tracks dieser Album-Ansicht.</div>
+    <div class="feat-opts">
+      <label class="feat-opt"><input type="checkbox" id="feat-amp" checked onchange="renderFeatPreview()">
+        <span><b>„&" auflösen</b> &nbsp;<span class="feat-ex">Shindy &amp; Eko Fresh → Shindy · Titel (feat. Eko Fresh)</span></span></label>
+      <label class="feat-opt"><input type="checkbox" id="feat-ft" checked onchange="renderFeatPreview()">
+        <span><b>„feat." / „ft." auflösen</b> &nbsp;<span class="feat-ex">Shindy feat. Eko Fresh → Shindy · Titel (feat. Eko Fresh)</span></span></label>
+    </div>
+    <div id="feat-preview"></div>
+    <div class="modal-actions" style="margin-top:14px">
+      <button class="action-btn" onclick="closeFeat()">Abbrechen</button>
+      <button class="action-btn primary" id="feat-apply" onclick="applyFeat()">Übernehmen</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT PANEL -->
+<div id="edit-overlay">
+  <div id="edit-modal">
+    <h3 id="edit-title">Bearbeiten</h3>
+    <div class="edit-grid">
+      <div class="edit-cover-col">
+        <div class="edit-cover" id="edit-cover">🎵</div>
+        <input type="file" id="edit-cover-file" accept="image/*" style="display:none" onchange="onCoverPicked(event)">
+        <button class="action-btn" onclick="document.getElementById('edit-cover-file').click()" style="font-size:10px;width:100%">Cover wählen…</button>
+        <button class="action-btn" onclick="openCoverSearch()" style="font-size:10px;width:100%" title="Album-Cover online suchen (iTunes + MusicBrainz)">🖼 Online suchen</button>
+      </div>
+      <div class="edit-fields">
+        <label class="ef" data-songfield><span>Titel</span><input id="ef-title"></label>
+        <label class="ef" data-songfield><span>Interpret</span><input id="ef-artist"></label>
+        <label class="ef"><span>Album</span><input id="ef-album"></label>
+        <label class="ef"><span>Albuminterpret</span><input id="ef-albumartist"></label>
+        <label class="ef"><span>Genre</span><input id="ef-genre"></label>
+        <label class="ef"><span>Jahr</span><input id="ef-year" type="number" min="0" max="9999"></label>
+        <label class="ef" data-songfield><span>Track-Nr.</span><input id="ef-track_nr" type="number" min="0"></label>
+      </div>
+    </div>
+    <div id="edit-msg"></div>
+    <div class="modal-actions">
+      <button class="action-btn" id="edit-feat-btn" onclick="openFeat()" style="margin-right:auto" title="Gast-Künstler aus dem Interpret-Feld in den Titel verschieben (ganzes Album)">✨ Featurings</button>
+      <button class="action-btn" onclick="closeEdit()">Abbrechen</button>
+      <button class="action-btn" id="edit-restore" onclick="restoreEdit()" title="Original-Tags wiederherstellen">↶ Original</button>
+      <button class="action-btn primary" id="edit-save" onclick="saveEdit()">Speichern</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div id="modal-overlay">
+  <div id="modal">
+    <h3 id="modal-title"></h3>
+    <p id="modal-body"></p>
+    <div class="modal-actions">
+      <button class="action-btn" onclick="closeModal()">Abbrechen</button>
+      <button class="action-btn danger" id="modal-confirm">OK</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── STATE ──
+let allTracks = [];
+let ipodTracks = new Set();
+let selectedArtist = 'all';
+let selectedAlbum = 'all';
+let syncing = false;
+let logVisible = false;
+let showExt = false;
+let sortCol = 'name';
+let sortDir = 1;
+let searchQuery = '';
+let ipodEjected = false;
+let writeStart = 0;  // Zeitpunkt, an dem die DB-Schreibphase begann (für Sekunden-Zähler)
+let statusCache = {};  // letzter /api/status-Response (für Live-Zähler während Sync)
+
+// Sperrt/entsperrt die gefährlichen Aktionen während eines Syncs
+function setSyncUiLock(locked) {
+  ['btn-rescan', 'btn-eject', 'btn-restore', 'sb-eject-btn'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.disabled = locked;
+  });
+}
+
+// Setzt die Visualisierung der DB-Schreibphase (animierter Balken + Warn-Text) zurück
+function clearWriteViz() {
+  const b = document.getElementById('sp-bar');
+  if (b) { b.classList.remove('indeterminate'); b.style.background = ''; }
+  document.getElementById('sb-mini-bar')?.classList.remove('indeterminate');
+  document.getElementById('sp-track')?.classList.remove('warn');
+  writeStart = 0;
+}
+
+// ── COLUMN RESIZE ──
+let resizing = null, resizeStartX = 0, resizeStartW = 0;
+const colVars = { title: '--col-title', artist: '--col-artist', album: '--col-album' };
+
+document.querySelectorAll('.col-resizer').forEach(el => {
+  el.addEventListener('mousedown', e => {
+    e.preventDefault();
+    resizing = el.dataset.col;
+    resizeStartX = e.clientX;
+    resizeStartW = parseInt(getComputedStyle(document.documentElement).getPropertyValue(colVars[resizing]));
+    el.classList.add('dragging');
+    document.body.style.cursor = 'col-resize';
+  });
+});
+document.addEventListener('mousemove', e => {
+  if (!resizing) return;
+  const w = Math.max(60, resizeStartW + e.clientX - resizeStartX);
+  document.documentElement.style.setProperty(colVars[resizing], w + 'px');
+});
+document.addEventListener('mouseup', () => {
+  if (!resizing) return;
+  document.querySelector(`.col-resizer[data-col="${resizing}"]`)?.classList.remove('dragging');
+  resizing = null;
+  document.body.style.cursor = '';
+});
+
+// ── SORT ──
+function sortBy(col) {
+  sortDir = sortCol === col ? sortDir * -1 : 1;
+  sortCol = col;
+  document.querySelectorAll('.sort-arrow').forEach(el => el.textContent = '');
+  const el = document.getElementById('sort-' + col);
+  if (el) el.textContent = sortDir === 1 ? ' ▲' : ' ▼';
+  renderTracklist();
+}
+
+// ── SEARCH & EXT ──
+function onSearch(q) {
+  searchQuery = q.toLowerCase();
+  renderTracklist();
+  if (musicView === 'grid') buildNasPage();  // Suche wirkt auch im Albumraster
+}
+function toggleExt() { showExt = !showExt; document.getElementById('btn-ext').classList.toggle('active', showExt); renderTracklist(); }
+
+// ── STATUS ──
+async function loadStatus() {
+  try {
+    const d = await fetch('/api/status').then(r => r.json());
+    statusCache = d;  // für Live-Zähler in checkSyncStatus
+    const connected = d.connected && !ipodEjected;
+    // Toolbar-Status (Dot + Text) entfernt — iPod-Status steht in der Sidebar links
+    // Während eines Syncs zeigt das Display den Log-Ticker → nicht überschreiben
+    if (!syncing) document.getElementById('np-sub').textContent = `${d.nas_tracks} NAS · ${connected ? (d.ipod_tracks || 0) : '—'} iPod`;
+    // Sidebar
+    document.getElementById('sb-ipod-dot').className = 'sb-dot ' + (connected ? 'connected' : 'disconnected');
+    document.getElementById('sb-ipod-count').textContent = connected && d.ipod_tracks ? d.ipod_tracks : '';
+    document.getElementById('sb-eject-btn').style.display = connected ? '' : 'none';
+    document.getElementById('sb-sync-btn').style.display  = connected ? '' : 'none';
+    const diff = connected ? Math.max(0, (d.nas_tracks || 0) - (d.ipod_tracks || 0)) : 0;
+    const badge = document.getElementById('sb-new-badge');
+    if (diff > 0) { badge.textContent = '+' + diff; badge.style.display = ''; }
+    else { badge.style.display = 'none'; }
+    // Music toolbar info
+    const infoEl = document.getElementById('music-track-info');
+    if (infoEl) infoEl.textContent = connected ? `${d.nas_tracks} NAS · ${d.ipod_tracks} iPod` : `${d.nas_tracks} Tracks`;
+  } catch(e) {}
+}
+
+// ── TRACKS ──
+async function loadNasTracks() {
+  try {
+    allTracks = await fetch('/api/nas/tracks').then(r => r.json());
+    updateBrowser();
+    renderTracklist();
+    document.getElementById('track-count').textContent = `${allTracks.length} Titel`;
+  } catch(e) {}
+}
+
+// Composite-Key wie im Backend (title␟artist␟album, lowercase) für die ✓-Markierung.
+function ipodKey(t) {
+  return [(t.name||''), (t.artist||''), (t.album||'')].map(s => s.toLowerCase()).join('␟');
+}
+
+// Lädt die Keys der auf dem iPod vorhandenen Tracks (für das grüne ✓).
+// itdb_parse ist teuer → nur beim Laden, nach Sync und beim Einlesen aufrufen.
+async function loadIpodKeys() {
+  try {
+    const keys = await fetch('/api/ipod/keys').then(r => r.json());
+    ipodTracks = new Set(keys);
+  } catch(e) { ipodTracks = new Set(); }
+  renderTracklist();
+}
+
+async function loadAll() {
+  setStatus('Lade...');
+  await Promise.all([loadStatus(), loadNasTracks()]);
+  loadIpodKeys();
+  setStatus('Bereit');
+}
+
+// ── BROWSER ──
+function updateBrowser() {
+  const artists = [...new Set(allTracks.map(t => t.artist || 'Unbekannt'))].sort();
+  const col = document.getElementById('col-artist');
+  col.innerHTML = '<div class="browser-col-header">Interpret</div>';
+  addBItem(col, 'all', 'Alle Interpreten', selectedArtist === 'all', 'artist');
+  artists.forEach(a => addBItem(col, a, a, selectedArtist === a, 'artist'));
+  updateAlbumCol();
+}
+
+function updateAlbumCol() {
+  const filtered = selectedArtist === 'all' ? allTracks : allTracks.filter(t => (t.artist || 'Unbekannt') === selectedArtist);
+  const albums = [...new Set(filtered.map(t => t.album || 'Unbekannt'))].sort();
+  const col = document.getElementById('col-album');
+  col.innerHTML = '<div class="browser-col-header">Album</div>';
+  addBItem(col, 'all', 'Alle Alben', selectedAlbum === 'all', 'album');
+  albums.forEach(a => addBItem(col, a, a, selectedAlbum === a, 'album'));
+  updatePreviewCol();
+}
+
+function updatePreviewCol() {
+  const col = document.getElementById('col-preview');
+  col.innerHTML = '<div class="browser-col-header">Titel Vorschau</div>';
+  getFilteredTracks().slice(0, 100).forEach(t => {
+    const d = document.createElement('div');
+    d.className = 'browser-item';
+    d.textContent = t.name || t.relative;
+    col.appendChild(d);
+  });
+}
+
+function addBItem(col, val, label, selected, type) {
+  const d = document.createElement('div');
+  d.className = 'browser-item' + (selected ? ' selected' : '');
+  d.textContent = label;
+  d.onclick = () => {
+    if (type === 'artist') { selectedArtist = val; selectedAlbum = 'all'; updateBrowser(); }
+    else { selectedAlbum = val; updateAlbumCol(); }
+    renderTracklist();
+  };
+  col.appendChild(d);
+}
+
+function getFilteredTracks() {
+  return allTracks
+    .filter(t => {
+      if (selectedArtist !== 'all' && (t.artist || 'Unbekannt') !== selectedArtist) return false;
+      if (selectedAlbum !== 'all' && (t.album || 'Unbekannt') !== selectedAlbum) return false;
+      if (searchQuery) {
+        const q = searchQuery;
+        return (t.name||'').toLowerCase().includes(q) || (t.artist||'').toLowerCase().includes(q) || (t.album||'').toLowerCase().includes(q);
+      }
+      return true;
+    })
+    .sort((a, b) => {
+      const av = a[sortCol] ?? '', bv = b[sortCol] ?? '';
+      if (typeof av === 'number') return (av - bv) * sortDir;
+      return String(av).localeCompare(String(bv)) * sortDir;
+    });
+}
+
+function renderTracklist() {
+  const tracks = getFilteredTracks();
+  const list = document.getElementById('tracklist');
+  if (!tracks.length) {
+    list.innerHTML = '<div style="padding:20px;text-align:center;color:#888">Keine Tracks</div>';
+    return;
+  }
+  const frag = document.createDocumentFragment();
+  tracks.forEach(t => {
+    const onIpod = ipodTracks.has(ipodKey(t));
+    const ext = showExt ? ` <span style="color:#999;font-size:10px">.${(t.relative||'').split('.').pop()}</span>` : '';
+    const row = document.createElement('div');
+    row.className = 'track-row' + (onIpod ? ' on-ipod' : '');
+    row.innerHTML = `
+      <div class="track-dur">${formatDur(t.tracklen)}</div>
+      <div class="track-check">✓</div>
+      <div class="track-cell">${esc(t.name || t.relative)}${ext}</div>
+      <div class="track-cell">${esc(t.artist || '')}</div>
+      <div class="track-cell">${esc(t.album || '')}</div>`;
+    row.onclick = () => {
+      document.querySelectorAll('.track-row.selected').forEach(r => r.classList.remove('selected'));
+      row.classList.add('selected');
+      document.getElementById('np-title').textContent = t.name || t.relative;
+      document.getElementById('np-sub').textContent = [t.artist, t.album].filter(Boolean).join(' · ');
+    };
+    frag.appendChild(row);
+  });
+  list.innerHTML = '';
+  list.appendChild(frag);
+  document.getElementById('track-count').textContent = `${tracks.length} Titel`;
+}
+
+function formatDur(ms) {
+  if (!ms) return '';
+  const s = Math.floor(ms / 1000);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+function esc(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+// ── MUSIC VIEW TOGGLE ──
+let musicView = 'list';
+
+function setMusicView(v) {
+  musicView = v;
+  closeAlbumDetail();  // Detailansicht schließen, wenn zwischen Liste/Grid gewechselt wird
+  document.getElementById('mv-list').classList.toggle('active', v === 'list');
+  document.getElementById('mv-grid').classList.toggle('active', v === 'grid');
+  document.getElementById('browser').style.display         = v === 'list' ? '' : 'none';
+  document.getElementById('tracklist-wrap').style.display  = v === 'list' ? '' : 'none';
+  document.getElementById('music-grid-view').style.display = v === 'grid' ? 'flex' : 'none';
+  document.getElementById('grid-slider-wrap').style.display = v === 'grid' ? '' : 'none';
+  if (v === 'grid') buildNasPage();
+}
+
+// ── VIEW SWITCH ──
+function switchView(view) {
+  document.querySelectorAll('.sidebar-item[data-view]').forEach(el => el.classList.toggle('active', el.dataset.view === view));
+  document.querySelectorAll('.page').forEach(el => el.classList.remove('active'));
+  const pageMap = { music: 'page-music', ipod: 'page-ipod' };
+  document.getElementById(pageMap[view])?.classList.add('active');
+  // Musik öffnet standardmäßig die Cover-/Rasteransicht; andere Seiten setzen zurück auf Liste
+  setMusicView(view === 'music' ? 'grid' : 'list');
+  if (view === 'ipod') loadIpodPage();
+}
+
+// ── iPOD PAGE ──
+function updateStatusCard(connected, missing) {
+  const card  = document.getElementById('ipod-status-card');
+  const icon  = document.getElementById('ipod-status-icon');
+  const title = document.getElementById('ipod-status-title');
+  const sub   = document.getElementById('ipod-status-sub');
+  if (!connected) {
+    card.className = 'ipod-status-card error';
+    icon.textContent = '🔌'; title.textContent = 'Nicht verbunden';
+    sub.textContent  = 'iPod anschließen und auf Einlesen klicken';
+  } else if (syncing) {
+    card.className = 'ipod-status-card syncing';
+    icon.textContent = '🔄'; title.textContent = 'Sync läuft…';
+    sub.textContent  = 'Tracks werden auf den iPod übertragen';
+  } else if (missing > 0) {
+    card.className = 'ipod-status-card warn';
+    icon.textContent = '⚠️'; title.textContent = `${missing} Tracks fehlen`;
+    sub.textContent  = 'Synchronisieren um den iPod zu aktualisieren';
+  } else {
+    card.className = 'ipod-status-card ok';
+    icon.textContent = '✅'; title.textContent = 'iPod ist aktuell';
+    sub.textContent  = 'Alle Tracks synchronisiert';
+  }
+}
+
+async function loadIpodPage() {
+  try {
+    const [status, sysinfo] = await Promise.all([
+      fetch('/api/status').then(r => r.json()),
+      fetch('/api/sysinfo').then(r => r.json()).catch(() => ({}))
+    ]);
+    const connected = status.connected && !ipodEjected;
+    const missing   = connected ? Math.max(0, (status.nas_tracks || 0) - (status.ipod_tracks || 0)) : 0;
+
+    document.getElementById('ipod-page-inner').classList.toggle('ejected', !connected);
+    document.getElementById('ejected-banner').classList.toggle('visible', ipodEjected);
+    document.getElementById('btn-eject').style.display  = connected ? '' : 'none';
+    document.getElementById('btn-restore').style.display = connected ? '' : 'none';
+    document.getElementById('btn-sync').disabled = !connected;
+
+    // Hero — Werte kommen generisch von libgpod (jedes Modell), Fallback neutral
+    const gen = sysinfo.Generation || '';
+    const cap = sysinfo.Capacity   || '';
+    const devName = sysinfo.ModelFamily || 'iPod';
+    const devSub  = [gen, cap].filter(Boolean).join(' · ') || '—';
+    document.getElementById('info-device-name').textContent = devName;
+    document.getElementById('info-device-sub').textContent  = devSub;
+    document.getElementById('info-hero-name').textContent = devName;
+    document.getElementById('info-hero-sub').textContent  = devSub;
+
+    // Stat Cards
+    document.getElementById('stat-ipod-tracks').textContent = connected ? (status.ipod_tracks || 0) : '—';
+    document.getElementById('stat-nas-tracks').textContent  = status.nas_tracks || '—';
+    const missingEl = document.getElementById('stat-missing');
+    missingEl.textContent = connected ? missing : '—';
+    missingEl.className   = 'ipod-stat-num ' + (missing > 0 ? 'orange' : 'green');
+
+    // Status Card
+    updateStatusCard(connected, missing);
+
+    // Storage
+    if (connected && status.ipod_space?.total_gb > 0) {
+      const sp = status.ipod_space;
+      document.getElementById('seg-musik').style.width      = (sp.used_gb / sp.total_gb * 100).toFixed(1) + '%';
+      document.getElementById('ipod-storage-label').textContent = `${sp.free_gb} GB frei · ${sp.used_gb} GB Musik · ${sp.total_gb} GB gesamt`;
+      document.getElementById('stat-free-gb').textContent   = sp.free_gb;
+      document.getElementById('stat-free-gb').className     = 'ipod-stat-num ' + (sp.free_gb < 2 ? 'red' : sp.free_gb < 5 ? 'orange' : 'green');
+    } else {
+      document.getElementById('seg-musik').style.width      = '0%';
+      document.getElementById('ipod-storage-label').textContent = '— GB frei';
+      document.getElementById('stat-free-gb').textContent   = '—';
+      document.getElementById('stat-free-gb').className     = 'ipod-stat-num';
+    }
+
+    // Hero Info Grid
+    document.getElementById('info-rows').innerHTML = [
+      ['Kapazität',      cap],
+      ['Seriennummer',   sysinfo.pszSerialNumber || '—'],
+      ['Softwareversion',sysinfo.visibleBuildID  || '—'],
+      ['Format',         'FAT32'],
+      ['Farbe',          sysinfo.Color || '—'],
+      ['Modell-ID',      sysinfo.ModelNumStr || '—'],
+    ].map(([l, v]) => `<div class="ipod-hero-row"><span class="ipod-hero-label">${l}</span><span class="ipod-hero-value">${v}</span></div>`).join('');
+    // Hero Visual Farbe anpassen
+    const color = (sysinfo.Color || 'black').toLowerCase();
+    const colorMap = { black: ['#1a1a1a','#444'], white: ['#f0f0f0','#ccc'], silver: ['#c0c0c0','#999'], red: ['#8b0000','#c0392b'] };
+    const [bg, stroke] = colorMap[color] || colorMap.black;
+    const heroVisual = document.getElementById('ipod-hero-visual');
+    if (heroVisual) heroVisual.style.background = `linear-gradient(160deg, ${bg === '#f0f0f0' ? '#e8e8e8' : '#2a2a2a'}, ${bg})`;
+
+    // Footer Info
+    const syncTime = document.getElementById('sb-lastsync')?.textContent || '';
+    document.getElementById('ipod-footer-info').textContent = syncTime || (connected ? 'Verbunden' : 'Nicht verbunden');
+
+  } catch(e) {}
+}
+
+function buildNasPage() {
+  // Suche auch im Raster berücksichtigen (Titel/Interpret/Album)
+  const tracks = searchQuery
+    ? allTracks.filter(t =>
+        (t.name || '').toLowerCase().includes(searchQuery) ||
+        (t.artist || '').toLowerCase().includes(searchQuery) ||
+        (t.album || '').toLowerCase().includes(searchQuery))
+    : allTracks;
+  const artists = new Set(tracks.map(t => t.artist || 'Unbekannt'));
+  const albumMap = {};
+  tracks.forEach(t => {
+    const key = `${t.artist || '?'}|||${t.album || '?'}`;
+    if (!albumMap[key]) albumMap[key] = { artist: t.artist || 'Unbekannt', album: t.album || 'Unbekannt', count: 0, path: t.path };
+    albumMap[key].count++;
+  });
+  const statsEl = document.getElementById('grid-stats-text');
+  if (statsEl) statsEl.textContent = `${tracks.length} Tracks · ${Object.keys(albumMap).length} Alben · ${artists.size} Künstler`;
+  const grid = document.getElementById('album-grid');
+  grid.innerHTML = '';
+  if (nasView === 'album') {
+    grid.className = 'album-grid';
+    grid.style.padding = '';
+    Object.values(albumMap).sort((a, b) => a.album.localeCompare(b.album)).forEach(a => grid.appendChild(makeAlbumCard(a)));
+  } else {
+    grid.className = '';
+    grid.style.padding = '0';
+    const byArtist = {};
+    Object.values(albumMap).forEach(a => { if (!byArtist[a.artist]) byArtist[a.artist] = []; byArtist[a.artist].push(a); });
+    Object.keys(byArtist).sort((a, b) => a.localeCompare(b)).forEach(artist => {
+      const group = document.createElement('div');
+      group.className = 'artist-group';
+      const header = document.createElement('div');
+      header.className = 'artist-group-header';
+      header.innerHTML = `🎤 ${esc(artist)} <span style="font-weight:normal;color:#888;font-size:10px">${byArtist[artist].length} ${byArtist[artist].length === 1 ? 'Album' : 'Alben'}</span>`;
+      group.appendChild(header);
+      const subgrid = document.createElement('div');
+      subgrid.className = 'artist-group-grid';
+      byArtist[artist].sort((a, b) => a.album.localeCompare(b.album)).forEach(a => subgrid.appendChild(makeAlbumCard(a)));
+      group.appendChild(subgrid);
+      grid.appendChild(group);
+    });
+  }
+}
+
+function makeAlbumCard(a) {
+  const card = document.createElement('div');
+  card.className = 'album-card';
+  const art = a.path
+    ? `<img src="/api/art?path=${encodeURIComponent(a.path)}" loading="lazy" alt="" onerror="this.replaceWith(document.createTextNode('🎵'))" style="width:100%;height:100%;object-fit:cover">`
+    : '🎵';
+  const checked = selectedAlbums.has(albumSelKey(a.artist, a.album));
+  card.innerHTML = `<div class="album-sel${checked ? ' checked' : ''}" title="Für selektiven Sync auswählen">${checked ? '✓' : ''}</div><div class="album-art">${art}</div><div class="album-name" title="${esc(a.album)}">${esc(a.album)}</div><div class="album-artist">${esc(a.artist)}</div><div style="font-size:9px;color:#999;margin-top:2px">${a.count} Titel</div>`;
+  card.onclick = () => openAlbumDetail(a.artist, a.album);
+  card.querySelector('.album-sel').onclick = (e) => { e.stopPropagation(); toggleAlbumSelect(a.artist, a.album, e.currentTarget); };
+  return card;
+}
+
+// ── ALBUM DETAIL ──
+let currentAlbum = null;
+
+async function openAlbumDetail(artist, album) {
+  currentAlbum = { artist, album };
+  if (!allTracks.length) await loadNasTracks();  // Falls Detailansicht vor dem Laden geöffnet wird
+  const tracks = allTracks
+    .filter(t => (t.artist || 'Unbekannt') === artist && (t.album || 'Unbekannt') === album)
+    .sort((a, b) => ((a.track_nr || 9999) - (b.track_nr || 9999)) || String(a.name || '').localeCompare(String(b.name || '')));
+
+  document.getElementById('ad-album-name').textContent   = album;
+  document.getElementById('ad-album-artist').textContent = artist;
+  document.getElementById('ad-stats').textContent        = `${artist} — ${album}`;
+  updateAdSelBtn();
+
+  const totalMs = tracks.reduce((s, t) => s + (t.tracklen || 0), 0);
+  const years   = [...new Set(tracks.map(t => t.year).filter(Boolean))];
+  const genres  = [...new Set(tracks.map(t => t.genre).filter(Boolean))];
+  document.getElementById('ad-album-sub').textContent = [
+    years.length ? years.join('/') : null,
+    `${tracks.length} ${tracks.length === 1 ? 'Titel' : 'Titel'}`,
+    totalMs ? formatTotal(totalMs) : null,
+    genres.length ? genres.join(', ') : null,
+  ].filter(Boolean).join('  ·  ');
+
+  // Cover (aus erster Datei mit Pfad)
+  const coverEl  = document.getElementById('ad-cover');
+  const withPath = tracks.find(t => t.path);
+  coverEl.innerHTML = withPath
+    ? `<img src="/api/art?path=${encodeURIComponent(withPath.path)}${coverVer ? '&_=' + coverVer : ''}" alt="" onerror="this.parentNode.textContent='🎵'">`
+    : '🎵';
+
+  // Tracklist
+  const list = document.getElementById('ad-list');
+  const frag = document.createDocumentFragment();
+  tracks.forEach((t, i) => {
+    const onIpod = ipodTracks.has(ipodKey(t));
+    const row = document.createElement('div');
+    row.className = 'ad-row' + (onIpod ? ' on-ipod' : '');
+    row.innerHTML = `
+      <div class="ad-num">${t.track_nr || '–'}</div>
+      <div class="ad-check" title="${onIpod ? 'auf iPod' : 'nicht auf iPod'}">✓</div>
+      <div class="ad-title">${esc(t.name || t.relative)}</div>
+      <div class="ad-dur">${formatDur(t.tracklen)}</div>
+      <div class="ad-edit" title="Song bearbeiten">✎</div>`;
+    row.onclick = () => {
+      document.getElementById('np-title').textContent = t.name || t.relative;
+      document.getElementById('np-sub').textContent   = [t.artist, t.album].filter(Boolean).join(' · ');
+    };
+    row.querySelector('.ad-edit').onclick = (e) => { e.stopPropagation(); openTrackEdit(t.path); };
+    frag.appendChild(row);
+  });
+  list.innerHTML = '';
+  if (tracks.length) {
+    list.appendChild(frag);
+  } else {
+    list.innerHTML = '<div class="ad-empty">Keine Titel gefunden — ggf. unten auf „Cache" klicken, um die Bibliothek neu einzulesen.</div>';
+  }
+
+  document.getElementById('music-grid-view').style.display = 'none';   // Raster hinter dem Detail ausblenden
+  document.getElementById('album-detail-view').style.display = 'flex';
+}
+
+function closeAlbumDetail() {
+  document.getElementById('album-detail-view').style.display = 'none';
+  currentAlbum = null;
+  // Detail wird nur aus dem Raster geöffnet → bei "← Alben" zurück ins Raster
+  if (musicView === 'grid') document.getElementById('music-grid-view').style.display = 'flex';
+}
+
+// Klick auf den Künstlernamen → zur gefilterten Listenansicht dieses Interpreten
+function openArtistFromAlbum() {
+  if (!currentAlbum) return;
+  selectedArtist = currentAlbum.artist;
+  selectedAlbum  = 'all';
+  closeAlbumDetail();
+  setMusicView('list');
+  updateBrowser();
+  renderTracklist();
+}
+
+function formatTotal(ms) {
+  const s = Math.floor(ms / 1000);
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+  return h ? `${h} h ${m} min` : `${m} min`;
+}
+
+// ── METADATEN-EDITOR ──
+let editState = { mode: 'track', paths: [], coverData: null, coverMime: null };
+
+function ef(field, val) { document.getElementById('ef-' + field).value = (val == null ? '' : val); }
+function setEditMsg(msg, cls = '') { const e = document.getElementById('edit-msg'); e.textContent = msg || ''; e.className = cls; }
+function showSongFields(show) { document.querySelectorAll('#edit-modal [data-songfield]').forEach(el => el.style.display = show ? '' : 'none'); }
+function showEdit() { setEditMsg(''); document.getElementById('edit-overlay').classList.add('visible'); }
+function closeEdit() { document.getElementById('edit-overlay').classList.remove('visible'); editState.coverData = null; }
+
+function setEditCoverPreview(path) {
+  const el = document.getElementById('edit-cover');
+  if (path) el.innerHTML = `<img src="/api/art?path=${encodeURIComponent(path)}${coverVer ? '&_=' + coverVer : ''}" alt="" onerror="this.parentNode.textContent='🎵'">`;
+  else el.textContent = '🎵';
+}
+
+async function openTrackEdit(path) {
+  const info = await fetch('/api/track/info?path=' + encodeURIComponent(path)).then(r => r.json()).catch(() => ({}));
+  editState = { mode: 'track', paths: [path], coverData: null, coverMime: null };
+  document.getElementById('edit-title').textContent = 'Song bearbeiten';
+  showSongFields(true);
+  document.getElementById('edit-feat-btn').style.display = 'none';   // Featurings ist album-weit
+  ef('title', info.title); ef('artist', info.artist); ef('album', info.album);
+  ef('albumartist', info.albumartist); ef('genre', info.genre);
+  ef('year', info.year || ''); ef('track_nr', info.track_nr || '');
+  setEditCoverPreview(path);
+  showEdit();
+}
+
+function openAlbumEdit(artist, album) {
+  const tracks = allTracks.filter(t => (t.artist || 'Unbekannt') === artist && (t.album || 'Unbekannt') === album);
+  editState = { mode: 'album', paths: tracks.map(t => t.path), coverData: null, coverMime: null };
+  document.getElementById('edit-title').textContent = `Album bearbeiten — ${tracks.length} Titel`;
+  showSongFields(false);
+  document.getElementById('edit-feat-btn').style.display = '';        // Featurings nur im Album-Modus
+  const common = (key) => { const v = [...new Set(tracks.map(t => t[key]).filter(Boolean))]; return v.length === 1 ? v[0] : ''; };
+  ef('album', album); ef('albumartist', artist);
+  ef('genre', common('genre')); ef('year', common('year') || '');
+  setEditCoverPreview((tracks.find(t => t.path) || {}).path);
+  showEdit();
+}
+
+function onCoverPicked(e) {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    editState.coverData = reader.result;          // data-URL; Backend nimmt den Base64-Teil
+    editState.coverMime = file.type || 'image/jpeg';
+    document.getElementById('edit-cover').innerHTML = `<img src="${reader.result}" alt="">`;
+  };
+  reader.readAsDataURL(file);
+}
+
+async function saveEdit() {
+  const keys = editState.mode === 'album'
+    ? ['album', 'albumartist', 'genre', 'year']
+    : ['title', 'artist', 'album', 'albumartist', 'genre', 'year', 'track_nr'];
+  const fields = {};
+  keys.forEach(k => {
+    let v = document.getElementById('ef-' + k).value.trim();
+    if (k === 'year' || k === 'track_nr') { if (v === '') return; v = parseInt(v) || 0; }
+    fields[k] = v;
+  });
+
+  const saveBtn = document.getElementById('edit-save');
+  saveBtn.disabled = true;
+  setEditMsg('Speichere…');
+  try {
+    const r = await fetch('/api/tags/write', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ paths: editState.paths, fields })
+    }).then(r => r.json());
+
+    if (editState.coverData) {
+      setEditMsg('Schreibe Cover…');
+      await fetch('/api/cover/set', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ paths: editState.paths, data: editState.coverData, mime: editState.coverMime })
+      });
+    }
+
+    if (r.errors && r.errors.length) { setEditMsg('Fehler: ' + r.errors.join('; '), 'err'); saveBtn.disabled = false; return; }
+
+    // album umbenannt? → Detailansicht auf neuen Namen aktualisieren
+    if (editState.mode === 'album' && currentAlbum && fields.album) currentAlbum.album = fields.album;
+    await loadNasTracks();
+    if (currentAlbum) openAlbumDetail(currentAlbum.artist, currentAlbum.album);
+    closeEdit();
+    setStatus(`Gespeichert (${r.written} ${r.written === 1 ? 'Datei' : 'Dateien'})`);
+  } catch (e) {
+    setEditMsg('Speichern fehlgeschlagen', 'err');
+  }
+  saveBtn.disabled = false;
+}
+
+async function restoreEdit() {
+  setEditMsg('Stelle Original wieder her…');
+  try {
+    const r = await fetch('/api/tags/restore', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ paths: editState.paths })
+    }).then(r => r.json());
+    await loadNasTracks();
+    if (currentAlbum) openAlbumDetail(currentAlbum.artist, currentAlbum.album);
+    closeEdit();
+    setStatus(`${r.restored} ${r.restored === 1 ? 'Datei' : 'Dateien'} wiederhergestellt`);
+  } catch (e) {
+    setEditMsg('Wiederherstellen fehlgeschlagen', 'err');
+  }
+}
+
+// ── FEATURINGS NORMALISIEREN ──
+let featPending = [];
+
+function splitFeats(s) {
+  return s.split(/\s*(?:,|&|;|\bfeat\.?\b|\bft\.?\b|\bfeaturing\b)\s*/i).map(x => x.trim()).filter(Boolean);
+}
+
+// Erkennt Gast-Künstler im Interpret-Feld. Gibt { main, feats } zurück oder null.
+function parseArtistFeatures(artist, useAmp, useFt) {
+  if (!artist) return null;
+  let main = null, feats = [];
+  if (useFt) {
+    const m = artist.match(/^(.+?)\s+(?:feat\.?|ft\.?|featuring)\s+(.+)$/i);
+    if (m) { main = m[1].trim(); feats = splitFeats(m[2]); }
+  }
+  if (main === null && useAmp && /\s+&\s+/.test(artist)) {
+    // "A, B & C" oder "A & B": erster Künstler = Haupt, Rest (Komma UND &) = Features.
+    // Komma-Trennung nur wenn auch ein " & " da ist → schützt Einzelnamen wie "Tyler, The Creator".
+    const parts = artist.split(/\s*,\s+|\s+&\s+/).map(s => s.trim()).filter(Boolean);
+    if (parts.length >= 2) { main = parts[0]; feats = parts.slice(1); }
+  }
+  if (main === null || !feats.length) return null;
+  return { main, feats };
+}
+
+function applyFeatToTitle(title, feats) {
+  title = title || '';
+  if (/\(?\b(feat\.?|ft\.?|featuring)\b/i.test(title)) return title;  // Titel hat schon ein Feature
+  return `${title} (feat. ${feats.join(', ')})`.trim();
+}
+
+function openFeat() {
+  if (!currentAlbum) return;
+  document.getElementById('feat-title').textContent = `Featurings in den Titel — ${currentAlbum.album}`;
+  document.getElementById('feat-overlay').classList.add('visible');
+  renderFeatPreview();
+}
+function closeFeat() { document.getElementById('feat-overlay').classList.remove('visible'); }
+
+// ── COVER ONLINE SUCHEN (iTunes) ──
+let coverResults = [];
+let coverVer = 0;  // Cache-Buster, damit ein frisch eingebettetes Cover sofort angezeigt wird
+
+async function runCoverSearch(url) {
+  const box = document.getElementById('cover-results');
+  box.innerHTML = '<div class="cover-empty">Suche…</div>';
+  try {
+    coverResults = await fetch(url).then(r => r.json()) || [];
+  } catch (e) {
+    coverResults = [];
+    box.innerHTML = '<div class="cover-empty">Suche fehlgeschlagen (Internetzugang im Container?).</div>';
+    return;
+  }
+  renderCoverResults();
+}
+
+function openCoverSearch() {
+  if (!currentAlbum) return;
+  document.getElementById('cover-title').textContent = `Cover suchen — ${currentAlbum.album}`;
+  document.getElementById('cover-term').value = `${currentAlbum.artist} ${currentAlbum.album}`;
+  document.getElementById('cover-overlay').classList.add('visible');
+  // Erstsuche gezielt nach Interpret + Album (präzise MusicBrainz-Treffer)
+  runCoverSearch(`/api/cover/search?artist=${encodeURIComponent(currentAlbum.artist)}&album=${encodeURIComponent(currentAlbum.album)}`);
+}
+
+// Manuelle Nachsuche mit freiem Begriff aus dem Suchfeld — in derselben Ansicht
+function searchCover() {
+  const term = document.getElementById('cover-term').value.trim();
+  if (term) runCoverSearch(`/api/cover/search?term=${encodeURIComponent(term)}`);
+  else if (currentAlbum) runCoverSearch(`/api/cover/search?artist=${encodeURIComponent(currentAlbum.artist)}&album=${encodeURIComponent(currentAlbum.album)}`);
+}
+
+function renderCoverResults() {
+  const box = document.getElementById('cover-results');
+  // Nach Quelle gruppieren, Original-Index für applyCover behalten
+  const groups = {};
+  coverResults.forEach((r, i) => {
+    const src = r.src || 'Sonstige';
+    (groups[src] = groups[src] || []).push({ r, i });
+  });
+  const card = ({ r, i }) => `
+    <div class="cover-card" onclick="applyCover(${i})">
+      <img src="${r.thumb}" alt="" loading="lazy" onerror="coverImgFail(this)">
+      <div class="cover-card-album" title="${esc(r.album)}">${esc(r.album)}</div>
+      <div class="cover-card-artist" title="${esc(r.artist)}">${esc(r.artist)}</div>
+    </div>`;
+  // IMMER beide Quellen-Zeilen zeigen — auch leer mit „Keine Treffer", damit klar ist, dass gesucht wurde
+  const section = (src) => {
+    const items = groups[src] || [];
+    const body = items.length
+      ? `<div class="cover-group-grid">${items.map(card).join('')}</div>`
+      : `<div class="cover-group-grid"><div class="cover-empty">Keine Treffer</div></div>`;
+    return `<div class="cover-group"><div class="cover-group-title">${src} (${items.length})</div>${body}</div>`;
+  };
+  const known = ['iTunes', 'MusicBrainz'];
+  const extra = Object.keys(groups).filter(s => !known.includes(s));
+  box.innerHTML = known.map(section).join('') + extra.map(section).join('');
+}
+
+// Tote CAA-Bilder entfernen; wird die Reihe dadurch leer → „Keine Treffer"
+function coverImgFail(img) {
+  const grid = img.closest('.cover-group-grid');
+  const c = img.closest('.cover-card');
+  if (c) c.remove();
+  if (grid && !grid.querySelector('.cover-card')) grid.innerHTML = '<div class="cover-empty">Keine Treffer</div>';
+}
+
+function closeCoverSearch() { document.getElementById('cover-overlay').classList.remove('visible'); }
+
+async function applyCover(i) {
+  const r = coverResults[i];
+  if (!r || !currentAlbum) return;
+  const paths = allTracks
+    .filter(t => (t.artist || 'Unbekannt') === currentAlbum.artist && (t.album || 'Unbekannt') === currentAlbum.album)
+    .map(t => t.path);
+  setStatus('Cover wird geladen & eingebettet…');
+  try {
+    const d = await fetch('/api/cover/fetch-apply', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ paths, url: r.url })
+    }).then(r => r.json());
+    closeCoverSearch();
+    if (d.ok) {
+      coverVer = Date.now();          // erzwingt frisches Nachladen der Vorschau
+      setStatus(`Cover übernommen (${d.written} ${d.written === 1 ? 'Track' : 'Tracks'})`);
+      await loadNasTracks();
+      openAlbumDetail(currentAlbum.artist, currentAlbum.album);
+      // Falls aus dem Bearbeiten-Dialog geöffnet: dessen Cover-Vorschau auffrischen
+      if (document.getElementById('edit-overlay').classList.contains('visible')) {
+        const t = allTracks.find(x => (x.artist || 'Unbekannt') === currentAlbum.artist && (x.album || 'Unbekannt') === currentAlbum.album && x.path);
+        if (t) setEditCoverPreview(t.path);
+      }
+    } else {
+      setStatus('Cover-Fehler: ' + (d.msg || (d.errors || []).join('; ')));
+    }
+  } catch (e) {
+    setStatus('Cover konnte nicht übernommen werden');
+  }
+}
+
+function renderFeatPreview() {
+  const useAmp = document.getElementById('feat-amp').checked;
+  const useFt  = document.getElementById('feat-ft').checked;
+  const tracks = allTracks.filter(t =>
+    (t.artist || 'Unbekannt') === currentAlbum.artist && (t.album || 'Unbekannt') === currentAlbum.album);
+  featPending = [];
+  tracks.forEach(t => {
+    const p = parseArtistFeatures(t.artist || '', useAmp, useFt);
+    if (!p) return;
+    const newTitle = applyFeatToTitle(t.name || '', p.feats);
+    if (p.main === (t.artist || '') && newTitle === (t.name || '')) return;
+    featPending.push({ path: t.path, oldArtist: t.artist || '', oldTitle: t.name || '', newArtist: p.main, newTitle });
+  });
+  const box = document.getElementById('feat-preview');
+  if (!featPending.length) {
+    box.innerHTML = '<div class="feat-empty">Keine Featurings im Interpret-Feld gefunden.</div>';
+  } else {
+    box.innerHTML = `<div class="feat-count">${featPending.length} ${featPending.length === 1 ? 'Track wird' : 'Tracks werden'} geändert:</div>` +
+      featPending.map(c => `<div class="feat-row">
+        <div>Interpret: <span class="feat-old">${esc(c.oldArtist)}</span><span class="feat-arrow">→</span><span class="feat-new">${esc(c.newArtist)}</span></div>
+        <div>Titel: <span class="feat-old">${esc(c.oldTitle)}</span><span class="feat-arrow">→</span><span class="feat-new">${esc(c.newTitle)}</span></div>
+      </div>`).join('');
+  }
+  const btn = document.getElementById('feat-apply');
+  btn.disabled = !featPending.length;
+  btn.textContent = featPending.length ? `Übernehmen (${featPending.length})` : 'Übernehmen';
+}
+
+async function applyFeat() {
+  if (!featPending.length) return;
+  const btn = document.getElementById('feat-apply');
+  btn.disabled = true; btn.textContent = 'Speichere…';
+  try {
+    const items = featPending.map(c => ({ path: c.path, fields: { artist: c.newArtist, title: c.newTitle } }));
+    const r = await fetch('/api/tags/write-multi', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items })
+    }).then(r => r.json());
+    // Album-Interpret ggf. auf den Haupt-Künstler umstellen → das gesplittete Album wird zusammengeführt
+    const ap = parseArtistFeatures(currentAlbum.artist,
+      document.getElementById('feat-amp').checked, document.getElementById('feat-ft').checked);
+    if (ap) currentAlbum.artist = ap.main;
+    await loadNasTracks();
+    closeFeat();
+    openAlbumDetail(currentAlbum.artist, currentAlbum.album);
+    setStatus(`Featurings übernommen (${r.written} ${r.written === 1 ? 'Track' : 'Tracks'})`);
+  } catch (e) {
+    setStatus('Fehler beim Übernehmen');
+    btn.disabled = false; btn.textContent = 'Übernehmen';
+  }
+}
+
+// ── ALBUM-AUSWAHL (selektiver Sync) ──
+let selectedAlbums = new Set();   // Keys: artist␟album (lowercase)
+
+function albumSelKey(artist, album) {
+  return (artist || '').toLowerCase() + '␟' + (album || '').toLowerCase();
+}
+
+async function loadSelectedAlbums() {
+  try {
+    const list = await fetch('/api/albums/selected').then(r => r.json());
+    selectedAlbums = new Set(list.map(a => albumSelKey(a.artist, a.album)));
+  } catch (e) { selectedAlbums = new Set(); }
+  updateSelCount();
+}
+
+async function toggleAlbumSelect(artist, album, el) {
+  const key = albumSelKey(artist, album);
+  const sel = !selectedAlbums.has(key);
+  if (sel) selectedAlbums.add(key); else selectedAlbums.delete(key);
+  if (el) { el.classList.toggle('checked', sel); el.textContent = sel ? '✓' : ''; }
+  updateSelCount();
+  try {
+    await fetch('/api/album/select', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ artist, album, selected: sel })
+    });
+  } catch (e) {}
+}
+
+function updateSelCount() {
+  const n   = selectedAlbums.size;
+  const btn = document.getElementById('btn-sync-selected');
+  const clr = document.getElementById('btn-sel-clear');
+  if (btn) { btn.style.display = n > 0 ? '' : 'none'; btn.textContent = `▶ Auswahl synchronisieren (${n})`; }
+  if (clr) clr.style.display = n > 0 ? '' : 'none';
+}
+
+async function syncSelected() {
+  if (!selectedAlbums.size) return;
+  switchView('ipod');
+  startSync(true);
+}
+
+async function clearAlbumSelection() {
+  selectedAlbums = new Set();
+  updateSelCount();
+  if (musicView === 'grid') buildNasPage();   // Häkchen neu zeichnen
+  try { await fetch('/api/albums/select-clear', { method: 'POST' }); } catch (e) {}
+}
+
+// Auswahl-Toggle in der Album-Detailansicht
+function toggleCurrentAlbumSelect() {
+  if (!currentAlbum) return;
+  toggleAlbumSelect(currentAlbum.artist, currentAlbum.album, null);
+  updateAdSelBtn();
+}
+function updateAdSelBtn() {
+  const btn = document.getElementById('ad-sel-btn');
+  if (!btn || !currentAlbum) return;
+  const on = selectedAlbums.has(albumSelKey(currentAlbum.artist, currentAlbum.album));
+  btn.textContent = on ? '☑ Ausgewählt' : '☐ Für Sync';
+  btn.classList.toggle('active', on);
+}
+
+let nasView = 'album';
+
+function setNasView(v) {
+  nasView = v;
+  document.getElementById('nas-btn-album').classList.toggle('active', v === 'album');
+  document.getElementById('nas-btn-artist').classList.toggle('active', v === 'artist');
+  buildNasPage();
+}
+
+function updateAlbumSize(val) {
+  document.documentElement.style.setProperty('--album-size', val + 'px');
+}
+
+// ── SYNC ──
+// FLAC-Option (persistent in localStorage, Default an)
+function saveFlacOpt() {
+  localStorage.setItem('syncFlac', document.getElementById('opt-flac').checked ? '1' : '0');
+}
+
+async function startSync(selected = false) {
+  if (syncing) return;
+  // Benachrichtigungserlaubnis bei der ersten Sync-Aktion anfragen (User-Geste nötig)
+  if (window.Notification && Notification.permission === 'default') Notification.requestPermission();
+  const btn = document.getElementById('btn-sync');
+  const flac = document.getElementById('opt-flac')?.checked ? 1 : 0;
+  try {
+    const url = '/api/sync/start?flac=' + flac + (selected ? '&selected=1' : '');
+    const d = await fetch(url, { method: 'POST' }).then(r => r.json());
+    if (!d.ok) { setStatus('Fehler: ' + d.msg); return; }
+  } catch(e) { setStatus('Sync konnte nicht gestartet werden'); return; }
+
+  syncing = true;
+  btn.disabled = true;
+  btn.textContent = '⏳ Synchronisiere...';
+  clearLog(); setStatus('Sync läuft...');
+  document.getElementById('sync-progress').classList.add('visible');
+
+  // SSE nur für Log
+  const es = new EventSource('/api/sync');
+  es.onmessage = e => {
+    const msg = e.data;
+    if (!msg || msg === ':heartbeat') return;
+    if (msg === 'DONE') {
+      es.close();
+      addLog('✓ Sync abgeschlossen.', 'done');
+      return;
+    }
+    if (msg.startsWith('ERROR') || msg.startsWith('⚠️')) addLog(msg, 'error');
+    else if (msg.includes('] OK:')) addLog(msg, 'ok');
+    else if (msg.includes('] ERROR:')) addLog(msg, 'error');
+    else addLog(msg, 'info');
+    setDisplayLine(msg);  // Log-Zeile live im Top-Display zeigen
+  };
+  es.onerror = () => { es.close(); };
+}
+
+function resetCancelBtn() {
+  const b = document.getElementById('btn-cancel-sync');
+  if (b) { b.style.display = 'none'; b.disabled = false; b.textContent = '⏹ Abbrechen'; }
+}
+
+// Sicherer Abbruch: der Server beendet den aktuellen Track und schreibt die DB sauber zu Ende.
+async function cancelSync() {
+  const btn = document.getElementById('btn-cancel-sync');
+  btn.disabled = true;
+  btn.textContent = '⏹ Wird beendet…';
+  try {
+    const d = await fetch('/api/sync/cancel', { method: 'POST' }).then(r => r.json());
+    if (d.ok) setStatus('Abbruch angefordert — Datenbank wird noch sicher geschrieben, iPod nicht trennen.');
+    else { btn.disabled = false; btn.textContent = '⏹ Abbrechen'; }
+  } catch (e) {
+    btn.disabled = false; btn.textContent = '⏹ Abbrechen';
+  }
+}
+
+// ── LOG ──
+function addLog(msg, type = '') {
+  const p = document.getElementById('log-panel');
+  const l = document.createElement('div');
+  l.className = 'log-line ' + type;
+  l.textContent = msg;
+  p.appendChild(l);
+  p.scrollTop = p.scrollHeight;
+}
+function clearLog() { document.getElementById('log-panel').innerHTML = ''; }
+function showLog() { logVisible = true; document.getElementById('log-panel').classList.add('visible'); }
+function toggleLog() { logVisible = !logVisible; document.getElementById('log-panel').classList.toggle('visible', logVisible); }
+function setStatus(msg) { document.getElementById('status-text').textContent = msg; }
+
+// ── TOP-DISPLAY ALS LOG-TICKER ──
+function setDisplayLine(msg) {
+  if (!msg) return;
+  document.getElementById('now-playing').classList.add('ticker');
+  document.getElementById('np-title').textContent = msg;
+}
+function setDisplaySub(sub) {
+  document.getElementById('np-sub').textContent = sub || '';
+}
+function resetDisplay() {
+  document.getElementById('now-playing').classList.remove('ticker');
+  document.getElementById('np-title').textContent = 'KINAS iPod Sync';
+  document.getElementById('np-sub').textContent = 'Bereit';
+}
+
+// ── FERTIG-BENACHRICHTIGUNG ──
+function saveAutoEjectOpt() {
+  localStorage.setItem('autoEject', document.getElementById('opt-autoeject').checked ? '1' : '0');
+}
+
+// Kurzer Doppel-Ton via Web Audio (kein Asset nötig)
+function playDoneSound() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [880, 1320].forEach((freq, i) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = freq;
+      o.connect(g); g.connect(ctx.destination);
+      const t = ctx.currentTime + i * 0.18;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.2, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.15);
+      o.start(t); o.stop(t + 0.16);
+    });
+  } catch(e) {}
+}
+
+function notifyDone(ok, failed) {
+  playDoneSound();
+  try {
+    if (window.Notification && Notification.permission === 'granted') {
+      const body = `✅ ${ok} Tracks übertragen` + (failed ? ` · ⚠️ ${failed} fehlgeschlagen` : '');
+      new Notification('KINAS iPod Sync — fertig', { body });
+    }
+  } catch(e) {}
+}
+
+// ── iPOD ACTIONS ──
+async function rescanIpod() {
+  setStatus('iPod wird eingelesen...');
+  ipodEjected = false;
+  await fetch('/api/rescan', { method: 'POST' });
+  await loadStatus();
+  loadIpodKeys();  // ✓-Markierung nach Einlesen aktualisieren
+  if (document.getElementById('page-ipod').classList.contains('active')) loadIpodPage();
+  setStatus('Bereit');
+}
+
+async function ejectIpod() {
+  try {
+    const d = await fetch('/api/eject', { method: 'POST' }).then(r => r.json());
+    if (d.ok) {
+      ipodEjected = true;
+      setStatus('⏏️ iPod ausgeworfen — Kabel kann getrennt werden');
+      document.getElementById('ejected-banner').classList.add('visible');
+      document.getElementById('ipod-page-inner').classList.add('ejected');
+      document.getElementById('btn-eject').style.display = 'none';
+      document.getElementById('btn-restore').style.display = 'none';
+      document.getElementById('btn-sync').disabled = true;
+      ipodTracks = new Set();  // ✓-Markierung entfernen — iPod ist weg
+      renderTracklist();
+    }
+  } catch(e) { setStatus('Fehler beim Auswerfen'); }
+}
+
+function confirmReset() {
+  showModal('iPod wiederherstellen', 'Alle Tracks und iTunesDB werden gelöscht.\nDieser Vorgang ist nicht rückgängig machbar.', async () => {
+    const d = await fetch('/api/reset', { method: 'POST' }).then(r => r.json());
+    setStatus(d.ok ? 'iPod zurückgesetzt' : 'Fehler');
+    loadStatus();
+  });
+}
+
+// ── MODAL ──
+function showModal(title, body, onConfirm) {
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-body').textContent = body;
+  document.getElementById('modal-overlay').classList.add('visible');
+  const btn = document.getElementById('modal-confirm');
+  btn.style.display = onConfirm ? '' : 'none';
+  btn.onclick = () => { closeModal(); if (onConfirm) onConfirm(); };
+}
+function closeModal() { document.getElementById('modal-overlay').classList.remove('visible'); }
+
+// ── CHANGELOG ──
+function showChangelog() {
+  document.getElementById('changelog-overlay').style.display = 'flex';
+}
+function closeChangelog() {
+  document.getElementById('changelog-overlay').style.display = 'none';
+}
+
+// ── CACHE REFRESH ──
+async function refreshCache() {
+  const btn = document.getElementById('btn-cache-refresh');
+  btn.disabled = true;
+  btn.textContent = '⏳ Cache...';
+  setStatus('Cache wird komplett neu aufgebaut (alle Tags neu gelesen)...');
+  try {
+    // full=1: alle Dateien neu einlesen (mtime ignorieren) — räumt alte/leere Tags auf
+    const d = await fetch('/api/cache/refresh?full=1', { method: 'POST' }).then(r => r.json());
+    setStatus(`Cache neu aufgebaut: ${d.tracks} Tracks`);
+    await loadNasTracks();
+  } catch(e) {
+    setStatus('Cache-Fehler');
+  }
+  btn.disabled = false;
+  btn.textContent = '🔄 Cache';
+}
+
+// ── SYNC STATUS POLL ──
+async function checkSyncStatus() {
+  try {
+    const s = await fetch('/api/sync/status').then(r => r.json());
+    const btn = document.getElementById('btn-sync');
+    const sp  = document.getElementById('sync-progress');
+
+    const miniProg = document.getElementById('sb-mini-progress');
+    const miniBar  = document.getElementById('sb-mini-bar');
+    const sbSync   = document.getElementById('sb-sync-btn');
+
+    if (s.running) {
+      btn.disabled = true;
+      btn.textContent = '⏳ Synchronisiere...';
+      if (sbSync) { sbSync.textContent = '⏳'; sbSync.style.opacity = '1'; }
+      // Abbrechen anbieten — aber NICHT in der Schreibphase (der DB-Write darf nicht unterbrochen werden)
+      const cancelBtn = document.getElementById('btn-cancel-sync');
+      if (cancelBtn) cancelBtn.style.display = (s.phase === 'writing') ? 'none' : '';
+      syncing = true;  // wiederherstellen nach Reload
+      setStatus('Sync läuft...');
+      setSyncUiLock(true);  // Einlesen/Auswerfen/Wiederherstellen sperren
+      // Top-Display: letzte Log-Zeile + Fortschritt (greift auch nach Reload ohne SSE)
+      if (s.log && s.log.length) setDisplayLine(s.log[s.log.length - 1]);
+      setDisplaySub(
+        s.total > 0
+          ? `${s.synced} / ${s.total}${s.speed ? ' · ' + s.speed : ''}${s.eta ? ' · ' + s.eta : ''}`
+          : (s.phase === 'transcoding' ? 'Transkodiere…' : s.phase === 'writing' ? 'Schreibe DB…' : 'Vorbereitung…')
+      );
+      miniProg?.classList.add('visible');
+      sp.classList.add('visible');
+      const divider = document.getElementById('sync-box-divider');
+      if (divider) divider.style.display = '';
+      if (s.phase === 'syncing' && s.total > 0) {
+        clearWriteViz();
+        const pct = (s.synced / s.total * 100).toFixed(1);
+        document.getElementById('sp-bar').style.width = pct + '%';
+        document.getElementById('sp-count').textContent = s.synced + ' / ' + s.total;
+        if (s.current) document.getElementById('sp-track').textContent = s.current;
+        if (s.speed) document.getElementById('sp-speed').textContent = s.speed;
+        if (s.eta)   document.getElementById('sp-eta').textContent = s.eta;
+        if (miniBar) miniBar.style.width = pct + '%';
+      } else if (s.phase === 'transcoding') {
+        clearWriteViz();
+        document.getElementById('sp-track').textContent = '⏳ Transkodiere: ' + s.current;
+        document.getElementById('sp-speed').textContent = '';
+        document.getElementById('sp-eta').textContent = '';
+        if (miniBar) miniBar.style.width = '5%';
+      } else if (s.phase === 'writing') {
+        // Kein echter Fortschritt verfügbar (itdb_write ist ein einzelner C-Aufruf)
+        // → animierter „Barber-Pole"-Balken + deutliche „Nicht trennen"-Warnung + Sekunden.
+        if (!writeStart) writeStart = Date.now();
+        const secs = Math.floor((Date.now() - writeStart) / 1000);
+        const tEl = document.getElementById('sp-track');
+        tEl.textContent = '⚠️ iPod nicht trennen — Datenbank & Cover werden geschrieben…';
+        tEl.classList.add('warn');
+        document.getElementById('sp-bar').classList.add('indeterminate');
+        if (miniBar) miniBar.classList.add('indeterminate');
+        document.getElementById('sp-speed').textContent = '';
+        document.getElementById('sp-eta').textContent = secs + 's';
+      } else if (s.phase === 'mounting') {
+        clearWriteViz();
+        document.getElementById('sp-track').textContent = '⏳ Vorbereitung...';
+        if (miniBar) miniBar.style.width = '2%';
+      }
+      if (document.getElementById('page-ipod').classList.contains('active')) {
+        updateStatusCard(true, 0);
+        // Live-Zähler: „Tracks auf iPod" hoch, „Fehlen noch" runter — aus Sync-Fortschritt
+        if (s.phase === 'syncing' && statusCache.ipod_tracks != null) {
+          const liveIpod    = (statusCache.ipod_tracks || 0) + s.synced;
+          const liveMissing = Math.max(0, (statusCache.nas_tracks || 0) - liveIpod);
+          document.getElementById('stat-ipod-tracks').textContent = liveIpod;
+          const me = document.getElementById('stat-missing');
+          me.textContent = liveMissing;
+          me.className   = 'ipod-stat-num ' + (liveMissing > 0 ? 'orange' : 'green');
+        }
+      }
+    } else if (s.phase === 'done' && syncing) {
+      btn.disabled = false;
+      btn.textContent = 'Synchronisieren';
+      if (sbSync) { sbSync.textContent = '▶'; sbSync.style.opacity = ''; }
+      syncing = false;
+      resetCancelBtn();
+      clearWriteViz();  // animierten Balken + Warn-Text beenden
+      setSyncUiLock(false);  // Buttons wieder freigeben
+      if (document.getElementById('page-ipod').classList.contains('active')) updateStatusCard(true, 0);
+      setStatus('Sync abgeschlossen');
+      const sFailed = s.failed || 0;
+      const sOk     = Math.max(0, (s.synced || 0) - sFailed);
+      setDisplayLine('✅ ' + sOk + ' Tracks synchronisiert' + (sFailed ? ' · ⚠️ ' + sFailed + ' Fehler' : ''));
+      setDisplaySub('Fertig');
+      setTimeout(resetDisplay, 6000);
+      const timeStr = new Date().toLocaleTimeString('de-DE', {hour:'2-digit', minute:'2-digit'});
+      document.getElementById('last-sync').textContent = `Sync: ${timeStr}`;
+      document.getElementById('sp-track').textContent = '✅ ' + sOk + ' neue Tracks' + (sFailed ? ' · ' + sFailed + ' fehlgeschlagen' : '');
+      document.getElementById('sp-bar').style.background = 'linear-gradient(to right, #4caf50, #2e7d32)';
+      document.getElementById('sp-speed').textContent = '';
+      document.getElementById('sp-eta').textContent = '';
+      if (miniBar) { miniBar.style.background = '#4caf50'; miniBar.style.width = '100%'; }
+      setTimeout(() => { miniProg?.classList.remove('visible'); if (miniBar) { miniBar.style.background = '#e8ff5a'; miniBar.style.width = '0%'; } }, 2500);
+      const lsEl = document.getElementById('sb-lastsync');
+      if (lsEl) { lsEl.textContent = `Letzte Sync: ${timeStr}`; lsEl.classList.add('visible'); }
+      loadStatus();
+      loadIpodPage();
+      loadIpodKeys();  // ✓-Markierung nach Sync aktualisieren
+      if (sFailed) addLog(`⚠️ ${sFailed} Tracks nicht übertragen — Details im Log oben.`, 'error');
+      notifyDone(sOk, sFailed);
+      if (document.getElementById('opt-autoeject')?.checked) {
+        addLog('⏏️ Auto-Auswerfen aktiviert — iPod wird ausgeworfen…', 'info');
+        setTimeout(ejectIpod, 2000);
+      }
+    } else if (!s.running && syncing) {
+      btn.disabled = false;
+      btn.textContent = 'Synchronisieren';
+      if (sbSync) { sbSync.textContent = '▶'; sbSync.style.opacity = ''; }
+      syncing = false;
+      resetCancelBtn();
+      miniProg?.classList.remove('visible');
+      clearWriteViz();
+      setSyncUiLock(false);
+      resetDisplay();
+    }
+  } catch(e) {}
+}
+
+// ── INIT ──
+// FLAC-Option aus localStorage wiederherstellen (Default: an)
+const _flacEl = document.getElementById('opt-flac');
+if (_flacEl) _flacEl.checked = localStorage.getItem('syncFlac') !== '0';
+const _aeEl = document.getElementById('opt-autoeject');
+if (_aeEl) _aeEl.checked = localStorage.getItem('autoEject') === '1';
+loadSelectedAlbums();
+loadAll().then(() => setMusicView('grid'));   // Musik startet in der Cover-/Rasteransicht
+setInterval(loadStatus, 3000);
+setInterval(checkSyncStatus, 2000);
+checkSyncStatus();
+</script>
+</body>
+</html>
